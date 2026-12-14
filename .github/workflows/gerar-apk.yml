@@ -36,7 +36,7 @@ jobs:
       - name: Montar o projeto Capacitor
         run: |
           mkdir -p build/www build/assets
-          cp ScrollPop.html build/www/index.html
+          cp ScrollPop_1.html build/www/index.html
           if [ -d icons ]; then cp -r icons build/www/; fi
           if [ -f manifest.webmanifest ]; then cp manifest.webmanifest build/www/; fi
           if [ -f icone.png ]; then cp icone.png build/assets/icon-only.png; fi
