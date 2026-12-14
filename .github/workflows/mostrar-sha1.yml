@@ -1,3 +1,4 @@
+
 name: Mostrar SHA-1
 on: workflow_dispatch
 jobs:
@@ -13,5 +14,8 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > ks.jks
-          keytool -list -v -keystore ks.jks -storepass "$KEYSTORE_PASSWORD" | grep -E "Alias|SHA1|SHA256"
+          echo "Tamanho do KEYSTORE_BASE64: ${#KEYSTORE_BASE64}"
+          echo "Tamanho do KEYSTORE_PASSWORD: ${#KEYSTORE_PASSWORD}"
+          echo "$KEYSTORE_BASE64" | base64 -d > ks.jks || true
+          ls -l ks.jks
+          keytool -list -v -keystore ks.jks -storepass "$KEYSTORE_PASSWORD" 2>&1 | grep -E "Alias|SHA1|SHA256|rror|xception|empty" || true
