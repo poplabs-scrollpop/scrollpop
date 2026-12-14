@@ -1,0 +1,131 @@
+name: Gerar APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      VERSAO: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Verificar o Firebase
+        run: |
+          if [ -f google-services.json ]; then echo "TEM_FIREBASE=1" >> $GITHUB_ENV
+          elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            echo "TEM_FIREBASE=1" >> $GITHUB_ENV
+          else echo "Sem Firebase: o app sai em modo local"; fi
+
+      - name: Montar o projeto Capacitor
+        run: |
+          mkdir -p build/www build/assets
+          cp ScrollPop.html build/www/index.html
+          if [ -d icons ]; then cp -r icons build/www/; fi
+          if [ -f manifest.webmanifest ]; then cp manifest.webmanifest build/www/; fi
+          if [ -f icone.png ]; then cp icone.png build/assets/icon-only.png; fi
+          cd build
+          npm init -y > /dev/null
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          if [ "$TEM_FIREBASE" = "1" ]; then
+            npm install @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase
+          fi
+          npm install @capacitor-community/admob@8
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.scrollpop.app",
+            "appName": "ScrollPop",
+            "webDir": "www",
+            "plugins": {
+              "FirebaseAuthentication": {
+                "skipNativeAuth": false,
+                "providers": ["phone"]
+              }
+            }
+          }
+          EOF
+          npx cap add android
+
+      - name: Ícone do app
+        if: hashFiles('icone.png') != ''
+        working-directory: build
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#6C9BE8'
+
+      - name: Número da versão
+        run: |
+          G=build/android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSAO/" $G
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.$VERSAO\"/" $G
+          grep -E "versionCode|versionName" $G
+
+      - name: Colocar a configuração do Firebase
+        if: env.TEM_FIREBASE == '1'
+        run: cp google-services.json build/android/app/google-services.json
+
+      - name: Sincronizar
+        working-directory: build
+        run: npx cap sync android
+
+      - name: Configurar o AdMob no Android
+        env:
+          ADMOB_APP_ID_SECRET: ${{ secrets.ADMOB_APP_ID }}
+        run: |
+          ID=""
+          if [ -f admob.json ]; then ID=$(python3 -c "import json;print(json.load(open('admob.json')).get('appId',''))"); fi
+          if [ -z "$ID" ] && [ -n "$ADMOB_APP_ID_SECRET" ]; then ID="$ADMOB_APP_ID_SECRET"; fi
+          if [ -z "$ID" ]; then
+            ID="ca-app-pub-3940256099942544~3347511713"
+            echo "::warning::Sem ID do app AdMob: usando o ID de TESTE do Google."
+          fi
+          if ! echo "$ID" | grep -Eq '^ca-app-pub-[0-9]+~[0-9]+$'; then echo "::error::ID do app AdMob inválido: $ID"; exit 1; fi
+          RES=build/android/app/src/main/res/values/strings.xml
+          MAN=build/android/app/src/main/AndroidManifest.xml
+          sed -i "s|</resources>|    <string name=\"admob_app_id\">$ID</string>\n</resources>|" "$RES"
+          sed -i 's|</application>|    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id"/>\n    </application>|' "$MAN"
+          grep -n admob_app_id "$RES" "$MAN"
+
+      - name: Gerar app de teste (sem chave)
+        if: env.KEYSTORE_BASE64 == ''
+        working-directory: build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          mkdir -p ../../saida
+          cp app/build/outputs/apk/debug/app-debug.apk ../../saida/ScrollPop-teste.apk
+
+      - name: Gerar app assinado (Play Store e APK)
+        if: env.KEYSTORE_BASE64 != ''
+        working-directory: build/android
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/chave.jks"
+          chmod +x gradlew
+          ASSINA="-Pandroid.injected.signing.store.file=$RUNNER_TEMP/chave.jks \
+            -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD \
+            -Pandroid.injected.signing.key.alias=scrollpop \
+            -Pandroid.injected.signing.key.password=$KEYSTORE_PASSWORD"
+          ./gradlew bundleRelease assembleRelease --no-daemon $ASSINA
+          mkdir -p ../../saida
+          cp app/build/outputs/bundle/release/app-release.aab ../../saida/ScrollPop-playstore.aab
+          cp app/build/outputs/apk/release/app-release.apk ../../saida/ScrollPop.apk
+          rm -f "$RUNNER_TEMP/chave.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScrollPop-${{ github.run_number }}
+          path: saida/
