@@ -1,0 +1,17 @@
+name: Mostrar SHA-1
+on: workflow_dispatch
+jobs:
+  sha1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Mostrar SHA-1 e SHA-256
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > ks.jks
+          keytool -list -v -keystore ks.jks -storepass "$KEYSTORE_PASSWORD" | grep -E "Alias|SHA1|SHA256"
