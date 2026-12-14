@@ -1,0 +1,74 @@
+rules_version = '2';
+// Regras de segurança do ScrollPop (Firestore).
+// Cole em: Firebase > Firestore Database > Regras > Publicar.
+//
+// Para ser administrador (aprovar vídeos):
+//   1. Crie sua conta no app e copie o seu UID em Firebase > Authentication > Usuários.
+//   2. Firebase > Firestore Database > Iniciar coleção: ID da coleção "admins",
+//      ID do documento = o seu UID, com um campo qualquer (ex.: ok = true).
+// Ninguém consegue se tornar administrador pelo app: a coleção "admins" só é lida, nunca escrita.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function admin() {
+      return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Administradores: cada pessoa só confere se ela mesma está na lista.
+    match /admins/{uid} {
+      allow get: if logado() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Perfis: todo mundo logado vê; só o dono altera o próprio.
+    match /users/{uid} {
+      allow read: if logado();
+      allow create, update, delete: if logado() && request.auth.uid == uid;
+    }
+
+    // Vídeos: os aprovados são públicos (inclusive para quem ainda não tem conta).
+    match /videos/{id} {
+      allow read: if resource.data.status == 'aprovado'
+                  || admin()
+                  || (logado() && resource.data.autorUid == request.auth.uid);
+      // Só envia em seu nome e sempre começa "aguardando".
+      allow create: if logado()
+                    && request.resource.data.autorUid == request.auth.uid
+                    && request.resource.data.status == 'aguardando';
+      // Administrador aprova/recusa; o dono edita; qualquer pessoa logada só mexe nos contadores.
+      allow update: if admin()
+                    || (logado() && resource.data.autorUid == request.auth.uid)
+                    || (logado() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['curtidas', 'comentarios']));
+      allow delete: if admin() || (logado() && resource.data.autorUid == request.auth.uid);
+
+      // Curtidas: cada pessoa cria/apaga só a própria.
+      match /curtidas/{uid} {
+        allow read: if logado() && request.auth.uid == uid;
+        allow create, update, delete: if logado() && request.auth.uid == uid;
+      }
+
+      // Comentários: todos veem nos vídeos aprovados; o autor ou o administrador apaga.
+      match /comentarios/{cid} {
+        allow read: if true;
+        allow create: if logado() && request.resource.data.uid == request.auth.uid
+                      && request.resource.data.t is string && request.resource.data.t.size() <= 500;
+        allow delete: if admin() || (logado() && resource.data.uid == request.auth.uid);
+      }
+    }
+
+    // Seguidores: cada pessoa cria e apaga os próprios; quem é seguido também pode apagar (exclusão de conta).
+    match /seguidores/{id} {
+      allow read: if logado();
+      allow create: if logado() && request.resource.data.seguidor == request.auth.uid;
+      allow delete: if logado() && (resource.data.seguidor == request.auth.uid
+                                 || resource.data.seguido == request.auth.uid);
+    }
+
+    // Denúncias: qualquer pessoa denuncia; só o administrador lê.
+    match /denuncias/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['videoId', 'comentarioId', 'uid', 'criado']);
+      allow read, delete: if admin();
+    }
+  }
+}

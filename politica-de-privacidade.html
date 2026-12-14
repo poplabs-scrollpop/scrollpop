@@ -1,24 +1,112 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Política de Privacidade · ScrollPop</title><style>:root{--f:#F5F6FA;--c:#fff;--t:#232842;--s:#6B7190;--a:#3F6FC4}@media(prefers-color-scheme:dark){:root{--f:#12141F;--c:#1B1E2E;--t:#EEF0F8;--s:#A3A9C4;--a:#8FB0F2}}
-*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:28px 18px 60px}.cd{background:var(--c);border-radius:22px;padding:22px 20px;box-shadow:0 6px 24px rgba(60,70,120,.08)}
-h1{font-size:28px;margin:0 0 4px;color:var(--a)}h2{font-size:19px;margin:26px 0 6px}p,li{color:var(--t)}small,.s{color:var(--s)}a{color:var(--a)}ul{padding-left:20px}
-.lg{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;margin-bottom:18px}.lg i{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#6C9BE8,#B7A4F2);display:grid;place-items:center}.lg i::after{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
-.box{background:var(--f);border-radius:14px;padding:12px 14px;margin:10px 0}</style></head><body><main><div class="lg"><i></i>ScrollPop</div><div class="cd"><h1>Política de Privacidade</h1><small>Atualizada em 13 de dezembro de 2026</small>
-<!-- MODELO: revise com atenção e, se possível, com um advogado antes de publicar. -->
-<p>O ScrollPop é um app de vídeos curtos com missões e Brilhos. Esta política explica quais dados usamos, por quê, e como você controla tudo isso, conforme a Lei Geral de Proteção de Dados (LGPD).</p>
-<h2>1. Quais dados coletamos</h2><ul>
-<li><b>Conta:</b> e-mail ou número de celular e senha (guardados com segurança pelo Firebase Authentication, do Google) ou login com a conta Google.</li>
-<li><b>Perfil:</b> nome, nome de usuário, biografia, foto, avatar, cor, humor e interesses que você escolher.</li>
-<li><b>Conteúdo:</b> os vídeos que você envia, com título e categoria.</li>
-<li><b>Atividade:</b> quem você segue e quem segue você, curtidas, salvos, denúncias que você fizer, missões e Brilhos (a maior parte fica só no seu aparelho).</li>
-<li><b>Dados técnicos:</b> informações básicas de conexão que os serviços de nuvem registram, como endereço IP e tipo de aparelho.</li></ul>
-<h2>2. Para que usamos</h2><ul><li>Criar e manter sua conta e seu perfil.</li><li>Exibir seus vídeos a outras pessoas depois que forem aprovados pela moderação.</li><li>Mostrar o feed, seguidores, missões e Brilhos.</li><li>Receber denúncias e manter a comunidade segura.</li><li>Atender pedidos feitos ao suporte.</li></ul>
-<h2>3. Com quem compartilhamos</h2><p>Usamos dois serviços de nuvem para operar o app:</p><ul><li><b>Google Firebase</b> (login e banco de dados).</li><li><b>Cloudinary</b> (armazenamento e entrega dos vídeos).</li></ul>
-<p>Seus vídeos aprovados, seu nome de usuário, nome e foto ficam visíveis para outras pessoas no app. Não vendemos seus dados e esta versão não exibe anúncios de terceiros. Esses serviços podem processar dados em servidores fora do Brasil.</p>
-<h2>4. Crianças e adolescentes</h2><p>O app é para maiores de 13 anos. Menores de 18 anos precisam da autorização de um responsável. Se você é responsável e acredita que uma criança menor de 13 anos criou uma conta, escreva para <a href="mailto:scrollpopsuporte@gmail.com">scrollpopsuporte@gmail.com</a> e removeremos os dados.</p>
-<h2>5. Armazenamento no aparelho</h2><p>Parte das informações (preferências, missões, Brilhos e rascunhos) fica salva no próprio aparelho, no armazenamento do app.</p>
-<h2>6. Por quanto tempo guardamos</h2><p>Enquanto sua conta existir. Quando você exclui a conta, apagamos seus dados do servidor conforme descrito em <a href="excluir-conta.html">Como excluir sua conta</a>. Podemos manter por mais tempo apenas o que a lei exigir.</p>
-<h2>7. Seus direitos</h2><p>Pela LGPD você pode pedir confirmação de que tratamos seus dados, acesso, correção, exclusão, portabilidade e informações sobre compartilhamento, e retirar o consentimento. Peça em <a href="mailto:scrollpopsuporte@gmail.com">scrollpopsuporte@gmail.com</a> ou usando as opções do app.</p>
-<h2>8. Segurança</h2><p>Usamos serviços reconhecidos e regras de acesso para que cada pessoa só altere o que é seu. Nenhum sistema é totalmente imune a falhas, e por isso pedimos que use uma senha forte.</p>
-<h2>9. Mudanças</h2><p>Podemos atualizar esta política. Mudanças importantes serão avisadas no app.</p>
-<h2>10. Contato</h2><p><a href="mailto:scrollpopsuporte@gmail.com">scrollpopsuporte@gmail.com</a></p></div></main></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade · ScrollPop</title>
+<style>
+:root{--fundo:#F5F6FA;--cartao:#fff;--texto:#232842;--suave:#5E6480;--azul:#3F6FC4}
+@media (prefers-color-scheme:dark){:root{--fundo:#12141F;--cartao:#1D2030;--texto:#ECEEF7;--suave:#AAB0C8;--azul:#8FB0F0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:system-ui,"Segoe UI",sans-serif;line-height:1.6}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#6C9BE8,#B7A4F2);display:grid;place-items:center}
+.logo i{width:0;height:0;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px}
+h1{font-size:26px;margin:0}
+.data{color:var(--suave);font-size:14px;margin:0 0 20px}
+section{background:var(--cartao);border-radius:20px;padding:18px 20px;margin-top:14px}
+h2{font-size:18px;margin:0 0 8px;color:var(--azul)}
+p,li{font-size:15px}
+ul{padding-left:20px;margin:6px 0}
+a{color:var(--azul)}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo"><i></i></div><h1>Política de privacidade do ScrollPop</h1></header>
+<p class="data">Última atualização: 14 de dezembro de 2026</p>
+
+<section>
+<h2>1. Quem somos</h2>
+<p>O ScrollPop é um aplicativo para compartilhar vídeos curtos, com missões e Brilhos. Esta política explica quais dados o app coleta, para que eles são usados e como você pode pedir a exclusão deles, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).</p>
+<p>Contato do responsável pelos dados: <a href="mailto:scrollpopsuporte@gmail.com">scrollpopsuporte@gmail.com</a></p>
+</section>
+
+<section>
+<h2>2. Dados que coletamos</h2>
+<p>Além dos dados abaixo, o serviço de anúncios (Google AdMob) coleta automaticamente o ID de publicidade, o endereço IP e dados do aparelho.</p>
+<ul>
+<li><b>Dados da conta:</b> nome, nome de usuário, e-mail e, se você escolher entrar por SMS, número de celular. A senha é guardada de forma protegida pelo Firebase Authentication (Google) e nós não temos acesso a ela.</li>
+<li><b>Dados do perfil:</b> biografia, avatar, cores, humor e interesses que você escolher.</li>
+<li><b>Vídeos que você envia:</b> o arquivo de vídeo, o título e a categoria.</li>
+<li><b>Atividade no app:</b> curtidas, vídeos salvos, perfis que você segue, missões, nível e Brilhos.</li>
+<li><b>Denúncias:</b> quando você denuncia um vídeo, registramos qual vídeo foi denunciado e quando.</li>
+</ul>
+<p>Parte desses dados (como histórico, missões e preferências) fica guardada apenas no seu aparelho.</p>
+</section>
+
+<section>
+<h2>3. Para que usamos os dados</h2>
+<ul>
+<li>Criar e manter a sua conta e o seu perfil.</li>
+<li>Mostrar os vídeos aprovados para outras pessoas no app.</li>
+<li>Revisar vídeos antes da publicação e analisar denúncias, para manter a comunidade segura.</li>
+<li>Fazer funcionar as missões, os níveis e os Brilhos.</li>
+<li>Responder às suas mensagens de suporte.</li>
+</ul>
+<p>Não vendemos os seus dados pessoais.</p>
+</section>
+
+<section>
+<h2>4. Com quem os dados são compartilhados</h2>
+<ul>
+<li><b>Google Firebase</b> (Authentication e Firestore): guarda a conta, o perfil e as informações dos vídeos.</li>
+<li><b>Cloudinary:</b> guarda e entrega os arquivos de vídeo enviados.</li>
+<li><b>Google AdMob:</b> exibe anúncios (banner, tela cheia e anúncio opcional em troca de Brilhos). Pode usar o ID de publicidade do seu aparelho, o endereço IP e dados do dispositivo para escolher e medir anúncios.</li>
+<li><b>Outros usuários:</b> veem o seu nome, usuário, avatar e os vídeos que forem aprovados.</li>
+</ul>
+<p>Esses serviços podem guardar dados em servidores fora do Brasil, seguindo as próprias políticas de segurança e privacidade.</p>
+</section>
+
+<section>
+<h2>4.1 Anúncios</h2>
+<p>O ScrollPop exibe anúncios fornecidos pelo Google AdMob. Em regiões onde a lei exige, o app mostra um formulário de consentimento antes dos anúncios, e você pode mudar a escolha depois. Você pode limitar a personalização de anúncios nas configurações do Android (Google &gt; Anúncios) e redefinir ou apagar o seu ID de publicidade. Não usamos anúncios personalizados para menores de 13 anos, pois o app é só para maiores dessa idade. Mais informações: <a href="https://policies.google.com/technologies/ads">policies.google.com/technologies/ads</a>.</p>
+</section>
+
+<section>
+<h2>5. Brilhos</h2>
+<p>Brilhos são benefícios dentro do app e não têm valor em dinheiro. Eles não podem ser vendidos, comprados nem trocados por dinheiro.</p>
+</section>
+
+<section>
+<h2>6. Idade mínima</h2>
+<p>O ScrollPop é para pessoas com 13 anos ou mais. Menores de 18 anos precisam da autorização de um responsável. Se soubermos que uma conta pertence a alguém com menos de 13 anos, ela será removida.</p>
+</section>
+
+<section>
+<h2>7. Como excluir a sua conta e os seus dados</h2>
+<ul>
+<li><b>Pelo app:</b> abra Perfil &gt; Mais opções &gt; <b>Apagar meus dados</b>. A conta e os dados do aparelho são apagados na hora.</li>
+<li><b>Por e-mail:</b> envie um pedido para <a href="mailto:scrollpopsuporte@gmail.com?subject=Excluir%20minha%20conta%20ScrollPop">scrollpopsuporte@gmail.com</a> com o assunto "Excluir minha conta ScrollPop", informando o seu nome de usuário e o e-mail da conta.</li>
+</ul>
+<p>Os vídeos e demais dados guardados nos servidores são removidos em até 30 dias após o pedido. Algumas informações podem ser mantidas por mais tempo quando a lei exigir.</p>
+</section>
+
+<section>
+<h2>8. Seus direitos</h2>
+<p>Pela LGPD, você pode pedir a qualquer momento: confirmação de que tratamos seus dados, acesso a eles, correção, exclusão, informação sobre com quem foram compartilhados e revogação do seu consentimento. É só escrever para o e-mail de contato.</p>
+</section>
+
+<section>
+<h2>9. Segurança</h2>
+<p>Usamos regras de acesso para que cada pessoa só possa alterar os próprios dados e para que apenas o administrador possa aprovar vídeos. Mesmo assim, nenhum sistema é totalmente imune a falhas, e avisaremos se algo grave acontecer.</p>
+</section>
+
+<section>
+<h2>10. Mudanças nesta política</h2>
+<p>Esta política pode ser atualizada. Quando isso acontecer, a data no topo da página será alterada e, se a mudança for importante, avisaremos dentro do app.</p>
+</section>
+</main>
+</body>
+</html>
