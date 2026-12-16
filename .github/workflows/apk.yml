@@ -2,6 +2,11 @@ name: Gerar APK ScrollPop
 
 on:
   workflow_dispatch:
+    inputs:
+      anuncios_reais:
+        description: "Usar anuncios REAIS? (deixe desmarcado para testar)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -10,7 +15,7 @@ on:
       - '.github/workflows/apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   app:
@@ -45,10 +50,17 @@ jobs:
         run: |
           mkdir -p build/www build/assets
           cp ScrollPop_1.html build/www/index.html
+          if [ "${{ inputs.anuncios_reais }}" = "true" ]; then
+            sed -i 's/teste:true/teste:false/' build/www/index.html
+            echo "ANUNCIOS=REAIS" >> "$GITHUB_ENV"
+          else
+            sed -i 's/teste:false/teste:true/' build/www/index.html
+            echo "ANUNCIOS=TESTE" >> "$GITHUB_ENV"
+          fi
           if [ -f icone.png ]; then cp icone.png build/assets/icon-only.png; fi
           cd build
           npm init -y > /dev/null
-          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase @capacitor-community/admob@8 @capacitor/share@8
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase@12 @capacitor-community/admob@8 @capacitor/share@8
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.vanderson.scrollpop",
@@ -103,7 +115,18 @@ jobs:
           $BT/apksigner verify --print-certs ScrollPop.apk | grep -E "SHA-1|SHA-256"
           rm -f ks.jks
 
+      - name: Nome do arquivo
+        run: cp ScrollPop.apk "ScrollPop-v$VERSAO.apk"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ScrollPop-APK
-          path: ScrollPop.apk
+          path: ScrollPop-v${{ github.run_number }}.apk
+
+      - name: Publicar em Releases (link para baixar)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: ScrollPop v${{ github.run_number }} (anuncios ${{ env.ANUNCIOS }})
+          make_latest: true
+          files: ScrollPop-v${{ github.run_number }}.apk
