@@ -1,0 +1,109 @@
+name: Gerar APK ScrollPop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ScrollPop_1.html'
+      - 'icone.png'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      KEY_PASSPHRASE: ${{ secrets.KEY_PASSPHRASE }}
+      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+      VERSAO: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Conferir o que precisa existir
+        run: |
+          [ -n "$GOOGLE_SERVICES_JSON" ] || { echo "ERRO: falta o segredo GOOGLE_SERVICES_JSON"; exit 1; }
+          [ -n "$KEY_PASSPHRASE" ] || { echo "ERRO: falta o segredo KEY_PASSPHRASE"; exit 1; }
+          [ -n "$ADMOB_APP_ID" ] || { echo "ERRO: falta a variavel ADMOB_APP_ID"; exit 1; }
+          [ -f chave/scrollpop.jks.enc ] || { echo "ERRO: falta a chave. Rode antes o processo Criar chave do app"; exit 1; }
+          printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+          grep -q '"com.vanderson.scrollpop"' google-services.json || { echo "ERRO: o google-services.json nao e do pacote com.vanderson.scrollpop"; exit 1; }
+
+      - name: Montar o projeto Capacitor
+        run: |
+          mkdir -p build/www build/assets
+          cp ScrollPop_1.html build/www/index.html
+          if [ -f icone.png ]; then cp icone.png build/assets/icon-only.png; fi
+          cd build
+          npm init -y > /dev/null
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase @capacitor-community/admob@8 @capacitor/share@8
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.vanderson.scrollpop",
+            "appName": "ScrollPop",
+            "webDir": "www",
+            "plugins": {
+              "FirebaseAuthentication": {
+                "skipNativeAuth": false,
+                "providers": ["google.com"]
+              }
+            }
+          }
+          JSON
+          npx cap add android
+          sed -i 's/ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
+
+      - name: Icone do app
+        if: hashFiles('icone.png') != ''
+        working-directory: build
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#6C9BE8'
+
+      - name: Numero da versao
+        run: |
+          G=build/android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSAO/" $G
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.$VERSAO\"/" $G
+          grep -E "versionCode|versionName" $G
+
+      - name: Firebase, anuncios e permissoes
+        run: |
+          cp google-services.json build/android/app/google-services.json
+          M=build/android/app/src/main/AndroidManifest.xml
+          sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>#" $M
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <application#' $M
+          grep -nE "APPLICATION_ID|CAMERA" $M
+
+      - name: Sincronizar
+        working-directory: build
+        run: npx cap sync android
+
+      - name: Montar o APK
+        working-directory: build/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Assinar com a chave do ScrollPop
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in chave/scrollpop.jks.enc -out ks.jks -pass env:KEY_PASSPHRASE
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          U=$(ls build/android/app/build/outputs/apk/release/*.apk | head -1)
+          $BT/zipalign -p -f 4 "$U" alinhado.apk
+          $BT/apksigner sign --ks ks.jks --ks-pass env:KEY_PASSPHRASE --key-pass env:KEY_PASSPHRASE --ks-key-alias scrollpop --out ScrollPop.apk alinhado.apk
+          $BT/apksigner verify --print-certs ScrollPop.apk | grep -E "SHA-1|SHA-256"
+          rm -f ks.jks
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScrollPop-APK
+          path: ScrollPop.apk
