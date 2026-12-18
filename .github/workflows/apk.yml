@@ -96,7 +96,12 @@ jobs:
           sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>#" $M
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <application#' $M
           grep -nE "APPLICATION_ID|CAMERA" $M
-
+      - name: Travar a tela em pe e liberar o microfone
+        run: |
+          M=build/android/app/src/main/AndroidManifest.xml
+          grep -q screenOrientation "$M" || sed -i 's#<activity#<activity android:screenOrientation="portrait"#' "$M"
+          grep -q RECORD_AUDIO "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application#' "$M"
+          grep -nE "screenOrientation|RECORD_AUDIO" "$M"
       - name: Sincronizar
         working-directory: build
         run: npx cap sync android
