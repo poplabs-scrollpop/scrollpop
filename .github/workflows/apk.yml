@@ -102,9 +102,14 @@ jobs:
           grep -q screenOrientation "$M" || sed -i 's#<activity#<activity android:screenOrientation="portrait"#' "$M"
           grep -q RECORD_AUDIO "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application#' "$M"
           grep -nE "screenOrientation|RECORD_AUDIO" "$M"
+      - name: Botao voltar do Android
+        run: cd build && npm install --legacy-peer-deps --no-audit --no-fund @capacitor/app@8
+
       - name: Sincronizar
         working-directory: build
         run: npx cap sync android
+        
+        
 
       - name: Montar o APK
         working-directory: build/android
