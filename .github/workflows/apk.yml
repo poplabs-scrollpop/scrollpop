@@ -44,7 +44,7 @@ jobs:
           [ -n "$ADMOB_APP_ID" ] || { echo "ERRO: falta a variavel ADMOB_APP_ID"; exit 1; }
           [ -f chave/scrollpop.jks.enc ] || { echo "ERRO: falta a chave. Rode antes o processo Criar chave do app"; exit 1; }
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
-          grep -q '"com.vanderson.scrollpop"' google-services.json || { echo "ERRO: o google-services.json nao e do pacote com.vanderson.scrollpop"; exit 1; }
+          grep -q '"com.poplabs.scrollpop"' google-services.json || { echo "ERRO: o google-services.json nao e do pacote com.poplabs.scrollpop"; exit 1; }
 
       - name: Montar o projeto Capacitor
         run: |
