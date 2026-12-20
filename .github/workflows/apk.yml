@@ -63,7 +63,7 @@ jobs:
           npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase@12 @capacitor-community/admob@8 @capacitor/share@8 @capacitor/browser@8
           cat > capacitor.config.json <<'JSON'
           {
-            "appId": "com.vanderson.scrollpop",
+            "appId": "com.poplabs.scrollpop",
             "appName": "ScrollPop",
             "webDir": "www",
             "plugins": {
