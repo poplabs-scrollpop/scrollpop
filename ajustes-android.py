@@ -1,7 +1,7 @@
 # Ajustes do Android do ScrollPop (roda dentro da pasta build, antes do "cap sync").
 # Faz: tela de abertura so com o simbolo (estilo Kwai), icone padrao das notificacoes do Firebase
 # e cor de fundo do app. Pode rodar varias vezes sem duplicar nada.
-import re, os, json
+import re, os, json, zipfile
 
 RES = "android/app/src/main/res"
 MAN = "android/app/src/main/AndroidManifest.xml"
@@ -67,3 +67,19 @@ try:
     print("capacitor.config: backgroundColor")
 except Exception as e:
     print("capacitor.config:", e)
+
+# 6) icone do app (o S): instala direto, sem depender do passo "Icone do app"
+try:
+    z = zipfile.ZipFile("../icones-android.zip")
+    z.extractall(RES)
+    os.makedirs(RES + "/mipmap-anydpi-v26", exist_ok=True)
+    xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+           '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+           '    <background android:drawable="@color/splash_scrollpop"/>\n'
+           '    <foreground android:drawable="@mipmap/sp_fg"/>\n'
+           '</adaptive-icon>\n')
+    for n in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        open(RES + "/mipmap-anydpi-v26/" + n, "w", encoding="utf-8").write(xml)
+    print("icone do app: S instalado")
+except Exception as e:
+    print("icone do app: nao instalado (", e, ")")
