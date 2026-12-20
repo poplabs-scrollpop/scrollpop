@@ -1695,7 +1695,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){cartEnviar
 
 /* dados/{uid}: tudo o que é do usuário e não vale Brilhos */
 const USER_DIAS=30; /* de quantos em quantos dias a pessoa pode trocar o @ */
-const DADOS_FORA=["notif","notifAdiar","userTs","br","uid","pin","foto","conta","dadosTs","donoUid","eu","avatar","fotoUrl","capa","cor","humor","interesses","bloqUid"];
+const DADOS_FORA=["fcm","notif","notifAdiar","userTs","br","uid","pin","foto","conta","dadosTs","donoUid","eu","avatar","fotoUrl","capa","cor","humor","interesses","bloqUid"];
 let dadosPronto=false,dadosUlt="",dadosT=0,dadosOcup=false;
 function dadosJson(){
   const o={};Object.keys(pref).forEach(k=>{if(!DADOS_FORA.includes(k)&&typeof pref[k]!=="function")o[k]=pref[k]});
@@ -4285,17 +4285,36 @@ nav button{font-size:11.5px}
   async function ativar(){
     if(!P()){aviso("As notificações funcionam no app instalado");return false}
     const ok=await permitido(true);pref.notif=ok?1:0;salvarPref();
-    if(ok){await agendar();aviso("Notificações ativadas 🔔")}else aviso("Permissão negada. Ative em Configurações do Android.");
+    if(ok){await agendar();pushIniciar();aviso("Notificações ativadas 🔔")}else aviso("Permissão negada. Ative em Configurações do Android.");
     return ok;
   }
-  async function desligar(){const n=P();pref.notif=0;salvarPref();try{if(n)await n.cancel({notifications:[{id:101},{id:102}]})}catch(e){}aviso("Notificações desligadas")}
+  async function desligar(){const n=P();pref.notif=0;pref.fcm="";salvarPref();try{const pn=PN();if(pn)await pn.unregister()}catch(e){}try{if(n)await n.cancel({notifications:[{id:101},{id:102}]})}catch(e){}aviso("Notificações desligadas")}
   let ultErro="";
+  /* ----- Push do Firebase (avisos enviados pelo painel) ----- */
+  const PN=()=>{try{return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications||null}catch(e){return null}};
+  let pushLigado=false;
+  async function pushIniciar(){
+    const pn=PN();if(!pn)return;
+    try{
+      if(!pushLigado){
+        pushLigado=true;
+        pn.addListener("registration",t=>{pref.fcm=t&&t.value||"";salvarPref()});
+        pn.addListener("registrationError",e=>{ultErro="push: "+JSON.stringify(e)});
+        pn.addListener("pushNotificationReceived",x=>{aviso((x.title||"ScrollPop")+(x.body?": "+x.body:""))});
+        pn.addListener("pushNotificationActionPerformed",a=>{const d=a&&a.notification&&a.notification.data||{};try{ir(d.tela||"inicio")}catch(e){}});
+      }
+      const r=await pn.checkPermissions();
+      if(r.receive!=="granted")return;
+      await pn.register();
+    }catch(e){ultErro="push: "+String(e&&e.message||e)}
+  }
   async function diag(){
     const n=P(),r=[];
     try{r.push("Permissão de aviso: "+(await n.checkPermissions()).display)}catch(e){r.push("Permissão de aviso: erro "+(e&&e.message||e))}
     try{r.push("Alarme exato: "+(await n.checkExactNotificationSetting()).exact_alarm)}catch(e){r.push("Alarme exato: não informado")}
     try{const q=await n.getPending();r.push("Agendadas: "+(q.notifications.map(x=>x.id).join(", ")||"nenhuma"))}catch(e){r.push("Agendadas: erro "+(e&&e.message||e))}
     r.push("Versão: "+(typeof VERSAO!=="undefined"?VERSAO:"?"));
+    r.push("Aviso do Firebase: "+(pref.fcm?"registrado ("+pref.fcm.slice(0,10)+"…)":"ainda sem código"));
     if(ultErro)r.push("Último erro: "+ultErro);
     return r.join("\n");
   }
@@ -4308,7 +4327,7 @@ nav button{font-size:11.5px}
     catch(e){ultErro=String(e&&e.message||e)}
     await new Promise(r=>setTimeout(r,500));
     const d=await diag();
-    await dialogo({t:ultErro?"Erro ao agendar":"Teste agendado ✅",p:(ultErro?"":"A notificação deve aparecer em 3 segundos no alto da tela (pode sair do app).\n\n")+d,botoes:[["Ok",0,"p"]]});
+    await dialogo({t:ultErro?"Erro ao agendar":"Teste agendado ✅",p:(ultErro?"":"A notificação deve aparecer em 3 segundos no alto da tela (pode sair do app).\n\n")+d,botoes:pref.fcm?[["Copiar código",2],["Ok",0,"p"]]:[["Ok",0,"p"]]}).then(async q=>{if(q&&q.val===2){try{await navigator.clipboard.writeText(pref.fcm);aviso("Código copiado")}catch(e){aviso("Não foi possível copiar")}}});
   }
   window.notifMenu=async function(){
     if(!P()){await dialogo({t:"Notificações",p:"As notificações funcionam no aplicativo instalado no celular.",botoes:[["Ok",0,"p"]]});return}
@@ -4328,7 +4347,7 @@ nav button{font-size:11.5px}
   const n=P();
   if(n){
     try{n.addListener("localNotificationActionPerformed",e=>{const t=e&&e.notification&&e.notification.extra&&e.notification.extra.tela;if(t)try{ir(t)}catch(_){}})}catch(e){}
-    setTimeout(()=>{if(pref.notif)agendar()},2500);
+    setTimeout(()=>{if(pref.notif){agendar();pushIniciar()}},2500);
     setTimeout(perguntarSozinho,25000);
   }
   window.notifAgendar=agendar;
