@@ -4278,9 +4278,9 @@ nav button{font-size:11.5px}
     try{await n.cancel({notifications:[{id:101},{id:102}]})}catch(e){}
     const q=pref.streak||0;
     try{await n.schedule({notifications:[
-      Object.assign({id:101,title:"Vídeos novos no ScrollPop ▶️",body:"Tem gente nova postando. Vem ver o que está rolando!",schedule:{on:{hour:12,minute:30},allowWhileIdle:true},extra:{tela:"inicio"}},base),
-      Object.assign({id:102,title:q>0?"Sua sequência de "+q+(q===1?" dia":" dias")+" está em jogo 🔥":"Suas missões de hoje estão esperando 🎯",body:q>0?"Cumpra uma missão hoje e não perca a sequência.":"Cumpra as missões e ganhe Brilhos.",schedule:{on:{hour:19,minute:30},allowWhileIdle:true},extra:{tela:"misV"}},base)
-    ]});return true}catch(e){return false}
+      Object.assign({id:101,title:"Vídeos novos no ScrollPop ▶️",body:"Tem gente nova postando. Vem ver o que está rolando!",schedule:{on:{hour:12,minute:30}},extra:{tela:"inicio"}},base),
+      Object.assign({id:102,title:q>0?"Sua sequência de "+q+(q===1?" dia":" dias")+" está em jogo 🔥":"Suas missões de hoje estão esperando 🎯",body:q>0?"Cumpra uma missão hoje e não perca a sequência.":"Cumpra as missões e ganhe Brilhos.",schedule:{on:{hour:19,minute:30}},extra:{tela:"misV"}},base)
+    ]});return true}catch(e){ultErro=String(e&&e.message||e);return false}
   }
   async function ativar(){
     if(!P()){aviso("As notificações funcionam no app instalado");return false}
@@ -4289,10 +4289,26 @@ nav button{font-size:11.5px}
     return ok;
   }
   async function desligar(){const n=P();pref.notif=0;salvarPref();try{if(n)await n.cancel({notifications:[{id:101},{id:102}]})}catch(e){}aviso("Notificações desligadas")}
+  let ultErro="";
+  async function diag(){
+    const n=P(),r=[];
+    try{r.push("Permissão de aviso: "+(await n.checkPermissions()).display)}catch(e){r.push("Permissão de aviso: erro "+(e&&e.message||e))}
+    try{r.push("Alarme exato: "+(await n.checkExactNotificationSetting()).exact_alarm)}catch(e){r.push("Alarme exato: não informado")}
+    try{const q=await n.getPending();r.push("Agendadas: "+(q.notifications.map(x=>x.id).join(", ")||"nenhuma"))}catch(e){r.push("Agendadas: erro "+(e&&e.message||e))}
+    r.push("Versão: "+(typeof VERSAO!=="undefined"?VERSAO:"?"));
+    if(ultErro)r.push("Último erro: "+ultErro);
+    return r.join("\n");
+  }
   async function testar(){
-    const n=P();if(!n||!await permitido(true)){aviso("Permissão de notificação negada");return}
+    const n=P();if(!n){aviso("Notificações só funcionam no app instalado");return}
+    ultErro="";
+    if(!await permitido(true)){await dialogo({t:"Notificações bloqueadas",p:"O Android não deixou o ScrollPop enviar notificações. Vá em Configurações, Apps, ScrollPop, Notificações e ative.",botoes:[["Ok",0,"p"]]});return}
     await canal();
-    try{await n.schedule({notifications:[Object.assign({id:199,title:"Teste do ScrollPop 🔔",body:"Se você está vendo isso, as notificações estão funcionando!",schedule:{at:new Date(Date.now()+5000)},extra:{tela:"inicio"}},base)]});aviso("Chega em 5 segundos. Pode sair do app para ver.")}catch(e){aviso("Não foi possível agendar o teste")}
+    try{await n.schedule({notifications:[Object.assign({id:199,title:"Teste do ScrollPop 🔔",body:"Se você está vendo isso, as notificações estão funcionando!",schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true},extra:{tela:"inicio"}},base)]})}
+    catch(e){ultErro=String(e&&e.message||e)}
+    await new Promise(r=>setTimeout(r,500));
+    const d=await diag();
+    await dialogo({t:ultErro?"Erro ao agendar":"Teste agendado ✅",p:(ultErro?"":"A notificação deve aparecer em 3 segundos no alto da tela (pode sair do app).\n\n")+d,botoes:[["Ok",0,"p"]]});
   }
   window.notifMenu=async function(){
     if(!P()){await dialogo({t:"Notificações",p:"As notificações funcionam no aplicativo instalado no celular.",botoes:[["Ok",0,"p"]]});return}
