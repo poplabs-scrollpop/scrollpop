@@ -1,0 +1,85 @@
+# Ajustes do Android do ScrollPop (roda dentro da pasta build, antes do "cap sync").
+# Faz: tela de abertura so com o simbolo (estilo Kwai), icone padrao das notificacoes do Firebase
+# e cor de fundo do app. Pode rodar varias vezes sem duplicar nada.
+import re, os, json, zipfile
+
+RES = "android/app/src/main/res"
+MAN = "android/app/src/main/AndroidManifest.xml"
+COR = "#5B73F6"
+
+os.makedirs(RES + "/values", exist_ok=True)
+os.makedirs(RES + "/drawable", exist_ok=True)
+
+# 1) cor da abertura
+open(RES + "/values/splash_scrollpop.xml", "w", encoding="utf-8").write(
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_scrollpop">' + COR + '</color>\n</resources>\n')
+
+# 2) simbolo da abertura: o S branco (o mesmo da notificacao), menor, para caber no circulo do Android 12+
+d = ""
+try:
+    x = open("../ic_stat_scrollpop.xml", encoding="utf-8").read()
+    d = re.search(r'pathData="([^"]*)"', x).group(1)
+except Exception as e:
+    print("sem ic_stat_scrollpop.xml:", e)
+if d:
+    open(RES + "/drawable/splash_logo.xml", "w", encoding="utf-8").write(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="96dp" android:height="96dp"\n'
+        '    android:viewportWidth="40" android:viewportHeight="40">\n'
+        '    <group android:translateX="8" android:translateY="8">\n'
+        '        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="' + d + '"/>\n'
+        '    </group>\n</vector>\n')
+
+# 3) estilo da abertura
+p = RES + "/values/styles.xml"
+if os.path.exists(p) and d:
+    s = open(p, encoding="utf-8").read()
+    m = re.search(r'<style name="AppTheme\.NoActionBarLaunch"[^>]*>.*?</style>', s, re.S)
+    if m:
+        blk = m.group(0)
+        novo = re.sub(r'\s*<item name="(android:background|windowSplashScreenBackground|windowSplashScreenAnimatedIcon)">[^<]*</item>', '', blk)
+        add = ('\n    <item name="android:background">@color/splash_scrollpop</item>'
+               '\n    <item name="windowSplashScreenBackground">@color/splash_scrollpop</item>'
+               '\n    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>\n')
+        novo = novo.replace('</style>', add + '</style>')
+        s = s.replace(blk, novo)
+        open(p, "w", encoding="utf-8").write(s)
+        print("abertura ajustada")
+    else:
+        print("estilo AppTheme.NoActionBarLaunch nao encontrado")
+
+# 4) icone e canal padrao das notificacoes do Firebase
+if os.path.exists(MAN):
+    t = open(MAN, encoding="utf-8").read()
+    if "default_notification_icon" not in t:
+        t = t.replace("</application>",
+            '<meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_scrollpop"/>'
+            '<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="lembretes"/></application>')
+        open(MAN, "w", encoding="utf-8").write(t)
+        print("manifesto: icone das notificacoes")
+
+# 5) cor de fundo do app (sem piscar branco)
+try:
+    c = json.load(open("capacitor.config.json", encoding="utf-8"))
+    c["backgroundColor"] = COR
+    json.dump(c, open("capacitor.config.json", "w", encoding="utf-8"), indent=2)
+    print("capacitor.config: backgroundColor")
+except Exception as e:
+    print("capacitor.config:", e)
+
+# 6) icone do app (o S): instala direto, sem depender do passo "Icone do app"
+try:
+    z = zipfile.ZipFile("../icones-android.zip")
+    z.extractall(RES)
+    os.makedirs(RES + "/mipmap-anydpi-v26", exist_ok=True)
+    xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+           '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+           '    <background android:drawable="@color/splash_scrollpop"/>\n'
+           '    <foreground android:drawable="@mipmap/sp_fg"/>\n'
+           '</adaptive-icon>\n')
+    for n in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        open(RES + "/mipmap-anydpi-v26/" + n, "w", encoding="utf-8").write(xml)
+    print("icone do app: S instalado")
+except Exception as e:
+    print("icone do app: nao instalado (", e, ")")
