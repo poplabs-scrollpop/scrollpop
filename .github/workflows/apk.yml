@@ -103,7 +103,7 @@ jobs:
           grep -q RECORD_AUDIO "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application#' "$M"
           grep -nE "screenOrientation|RECORD_AUDIO" "$M"
       - name: Botao voltar do Android
-        run: cd build && npm install --legacy-peer-deps --no-audit --no-fund @capacitor/app@8 @capacitor/local-notifications@8 @capacitor/push-notifications@8
+        run: cd build && npm install --legacy-peer-deps --no-audit --no-fund @capacitor/app@8 @capacitor/local-notifications@8 @capacitor/push-notifications@8 && mkdir -p android/app/src/main/res/drawable && cp ../ic_stat_scrollpop.xml android/app/src/main/res/drawable/
 
       - name: Sincronizar
         working-directory: build
