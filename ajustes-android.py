@@ -5,7 +5,7 @@ import re, os, json, zipfile
 
 RES = "android/app/src/main/res"
 MAN = "android/app/src/main/AndroidManifest.xml"
-COR = "#5B73F6"
+COR = "#3B70FE"
 
 os.makedirs(RES + "/values", exist_ok=True)
 os.makedirs(RES + "/drawable", exist_ok=True)
