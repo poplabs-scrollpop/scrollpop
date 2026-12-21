@@ -54,9 +54,11 @@ if os.path.exists(p):
     s = open(p, encoding="utf-8").read()
     def _fd(mm):
         b = mm.group(0)
-        if "forceDarkAllowed" in b:
-            return b
-        return b.replace("</style>", '    <item name="android:forceDarkAllowed">false</item>\n</style>')
+        if "windowBackground" not in b:
+            b = b.replace("</style>", '    <item name="android:windowBackground">@color/splash_scrollpop</item>\n</style>')
+        if "forceDarkAllowed" not in b:
+            b = b.replace("</style>", '    <item name="android:forceDarkAllowed">false</item>\n</style>')
+        return b
     s2 = re.sub(r'<style name="AppTheme[^"]*"[^>]*>.*?</style>', _fd, s, flags=re.S)
     if s2 != s:
         open(p, "w", encoding="utf-8").write(s2)
