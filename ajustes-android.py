@@ -5,14 +5,14 @@ import re, os, json, zipfile
 
 RES = "android/app/src/main/res"
 MAN = "android/app/src/main/AndroidManifest.xml"
-COR = "#3B70FE"
+COR = "#000000"
 
 os.makedirs(RES + "/values", exist_ok=True)
 os.makedirs(RES + "/drawable", exist_ok=True)
 
 # 1) cor da abertura
 open(RES + "/values/splash_scrollpop.xml", "w", encoding="utf-8").write(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_scrollpop">' + COR + '</color>\n</resources>\n')
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_scrollpop">' + COR + '</color>\n    <color name="sp_icone_fundo">#3B70FE</color>\n</resources>\n')
 
 # 2) simbolo da abertura: o S branco (o mesmo da notificacao), menor, para caber no circulo do Android 12+
 d = ""
@@ -88,7 +88,7 @@ if os.path.exists(MAN):
 # 5) cor de fundo do app (sem piscar branco)
 try:
     c = json.load(open("capacitor.config.json", encoding="utf-8"))
-    c["backgroundColor"] = "#00000000"
+    c["backgroundColor"] = COR
     json.dump(c, open("capacitor.config.json", "w", encoding="utf-8"), indent=2)
     print("capacitor.config: backgroundColor")
 except Exception as e:
@@ -101,7 +101,7 @@ try:
     os.makedirs(RES + "/mipmap-anydpi-v26", exist_ok=True)
     xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-           '    <background android:drawable="@color/splash_scrollpop"/>\n'
+           '    <background android:drawable="@color/sp_icone_fundo"/>\n'
            '    <foreground android:drawable="@mipmap/sp_fg"/>\n'
            '</adaptive-icon>\n')
     for n in ("ic_launcher.xml", "ic_launcher_round.xml"):
