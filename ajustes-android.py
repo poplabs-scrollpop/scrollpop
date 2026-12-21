@@ -1,7 +1,7 @@
 # Ajustes do Android do ScrollPop (roda dentro da pasta build, antes do "cap sync").
 # Faz: tela de abertura so com o simbolo (estilo Kwai), icone padrao das notificacoes do Firebase
 # e cor de fundo do app. Pode rodar varias vezes sem duplicar nada.
-import re, os, json, zipfile
+import shutil, re, os, json, zipfile
 
 RES = "android/app/src/main/res"
 MAN = "android/app/src/main/AndroidManifest.xml"
@@ -12,7 +12,7 @@ os.makedirs(RES + "/drawable", exist_ok=True)
 
 # 1) cor da abertura
 open(RES + "/values/splash_scrollpop.xml", "w", encoding="utf-8").write(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_scrollpop">' + COR + '</color>\n    <color name="sp_icone_fundo">#3B70FE</color>\n</resources>\n')
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_scrollpop">' + COR + '</color>\n    <color name="sp_icone_fundo">#000000</color>\n</resources>\n')
 
 # 2) simbolo da abertura: o S branco (o mesmo da notificacao), menor, para caber no circulo do Android 12+
 d = ""
@@ -30,6 +30,19 @@ if d:
         '    <group android:translateX="8" android:translateY="8">\n'
         '        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="' + d + '"/>\n'
         '    </group>\n</vector>\n')
+
+# 2b) S colorido (novo) como imagem da abertura e do fundo da janela
+try:
+    if os.path.exists("../s-cor-1024.png"):
+        os.makedirs(RES + "/drawable-nodpi", exist_ok=True)
+        shutil.copy("../s-cor-1024.png", RES + "/drawable-nodpi/splash_logo.png")
+        if os.path.exists("../s-cor-1024-t.png"):
+            shutil.copy("../s-cor-1024-t.png", RES + "/drawable-nodpi/splash_logo_t.png")
+        if os.path.exists(RES + "/drawable/splash_logo.xml"):
+            os.remove(RES + "/drawable/splash_logo.xml")
+        print("S colorido instalado na abertura")
+except Exception as e:
+    print("S colorido:", e)
 
 # 3) estilo da abertura
 p = RES + "/values/styles.xml"
@@ -54,8 +67,8 @@ os.makedirs(RES + "/drawable", exist_ok=True)
 open(RES + "/drawable/splash_fundo.xml", "w", encoding="utf-8").write(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
-    '    <item android:drawable="@color/splash_scrollpop"/>\n'
-    '    <item android:gravity="center" android:width="215dp" android:height="215dp" android:drawable="@drawable/splash_logo"/>\n'
+    '    <item><shape android:shape="rectangle"><gradient android:angle="270" android:startColor="#0DDFF0" android:centerColor="#3B70FE" android:endColor="#A259FE"/></shape></item>\n'
+    '    <item android:gravity="center" android:width="215dp" android:height="215dp" android:drawable="@drawable/' + ('splash_logo_t' if os.path.exists(RES + '/drawable-nodpi/splash_logo_t.png') else 'splash_logo') + '"/>\n'
     '</layer-list>\n')
 print("fundo da janela com S")
 
