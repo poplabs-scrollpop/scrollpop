@@ -49,13 +49,24 @@ if os.path.exists(p) and d:
     else:
         print("estilo AppTheme.NoActionBarLaunch nao encontrado")
 
+# 3a) fundo da janela do app: cor + S no centro (o mesmo da abertura), para nao haver "buraco" ate o app desenhar
+os.makedirs(RES + "/drawable", exist_ok=True)
+open(RES + "/drawable/splash_fundo.xml", "w", encoding="utf-8").write(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <item android:drawable="@color/splash_scrollpop"/>\n'
+    '    <item android:gravity="center" android:width="215dp" android:height="215dp" android:drawable="@drawable/splash_logo"/>\n'
+    '</layer-list>\n')
+print("fundo da janela com S")
+
 # 3b) impede o "modo escuro forcado" do Samsung/Android de remendar as cores do app
 if os.path.exists(p):
     s = open(p, encoding="utf-8").read()
     def _fd(mm):
         b = mm.group(0)
-        if "windowBackground" not in b:
-            b = b.replace("</style>", '    <item name="android:windowBackground">@color/splash_scrollpop</item>\n</style>')
+        b = re.sub(r'\s*<item name="android:windowBackground">[^<]*</item>', '', b)
+        wb = "@color/splash_scrollpop" if "Launch" in b.split(">")[0] else "@drawable/splash_fundo"
+        b = b.replace("</style>", '    <item name="android:windowBackground">' + wb + '</item>\n</style>')
         if "forceDarkAllowed" not in b:
             b = b.replace("</style>", '    <item name="android:forceDarkAllowed">false</item>\n</style>')
         return b
@@ -77,7 +88,7 @@ if os.path.exists(MAN):
 # 5) cor de fundo do app (sem piscar branco)
 try:
     c = json.load(open("capacitor.config.json", encoding="utf-8"))
-    c["backgroundColor"] = COR
+    c["backgroundColor"] = "#00000000"
     json.dump(c, open("capacitor.config.json", "w", encoding="utf-8"), indent=2)
     print("capacitor.config: backgroundColor")
 except Exception as e:
