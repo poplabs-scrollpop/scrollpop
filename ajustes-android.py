@@ -62,12 +62,29 @@ if os.path.exists(p) and d:
     else:
         print("estilo AppTheme.NoActionBarLaunch nao encontrado")
 
+# 3c) permissoes de microfone/camera no manifesto (o WebView exige RECORD_AUDIO + MODIFY_AUDIO_SETTINGS para gravar audio)
+try:
+    m = open(MAN, encoding="utf-8").read()
+    novas = ""
+    for perm in ("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA"):
+        if "android.permission." + perm + '"' not in m:
+            novas += '    <uses-permission android:name="android.permission.' + perm + '" />\n'
+    for feat in ("android.hardware.microphone", "android.hardware.camera"):
+        if feat not in m:
+            novas += '    <uses-feature android:name="' + feat + '" android:required="false" />\n'
+    if novas:
+        m = m.replace("</manifest>", novas + "</manifest>")
+        open(MAN, "w", encoding="utf-8").write(m)
+        print("permissoes de audio/camera adicionadas")
+except Exception as e:
+    print("permissoes:", e)
+
 # 3a) fundo da janela do app: cor + S no centro (o mesmo da abertura), para nao haver "buraco" ate o app desenhar
 os.makedirs(RES + "/drawable", exist_ok=True)
 open(RES + "/drawable/splash_fundo.xml", "w", encoding="utf-8").write(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
-    '    <item><shape android:shape="rectangle"><gradient android:angle="270" android:startColor="#0DDFF0" android:centerColor="#3B70FE" android:endColor="#A259FE"/></shape></item>\n'
+    '    <item android:drawable="@color/splash_scrollpop"/>\n'
     '    <item android:gravity="center" android:width="215dp" android:height="215dp" android:drawable="@drawable/' + ('splash_logo_t' if os.path.exists(RES + '/drawable-nodpi/splash_logo_t.png') else 'splash_logo') + '"/>\n'
     '</layer-list>\n')
 print("fundo da janela com S")
