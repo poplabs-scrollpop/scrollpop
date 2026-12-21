@@ -49,6 +49,19 @@ if os.path.exists(p) and d:
     else:
         print("estilo AppTheme.NoActionBarLaunch nao encontrado")
 
+# 3b) impede o "modo escuro forcado" do Samsung/Android de remendar as cores do app
+if os.path.exists(p):
+    s = open(p, encoding="utf-8").read()
+    def _fd(mm):
+        b = mm.group(0)
+        if "forceDarkAllowed" in b:
+            return b
+        return b.replace("</style>", '    <item name="android:forceDarkAllowed">false</item>\n</style>')
+    s2 = re.sub(r'<style name="AppTheme[^"]*"[^>]*>.*?</style>', _fd, s, flags=re.S)
+    if s2 != s:
+        open(p, "w", encoding="utf-8").write(s2)
+        print("modo escuro forcado desligado")
+
 # 4) icone e canal padrao das notificacoes do Firebase
 if os.path.exists(MAN):
     t = open(MAN, encoding="utf-8").read()
