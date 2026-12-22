@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Painel ScrollPop</title>
+<style>
+body{margin:0 auto;max-width:640px;padding:14px;background:#0B0F17;color:#F9FAFB;font:15px system-ui,sans-serif}
+.c{background:#111827;border:1px solid #1F2937;border-radius:14px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+input,textarea,button{font:inherit;border-radius:10px;border:1px solid #374151;background:#0D1321;color:#fff;padding:10px}
+input,textarea{width:100%;box-sizing:border-box;margin:5px 0}
+button{cursor:pointer;margin:4px 4px 0 0}.p{background:#FF5A36;border-color:#FF5A36}
+nav{display:flex;flex-wrap:wrap}video{width:100%;max-height:60vh;border-radius:10px;margin-top:8px}
+small{color:#9CA3AF}[hidden]{display:none}
+</style></head><body>
+<h2>▶ Painel <span style="color:#FF5A36">ScrollPop</span></h2>
+
+<div id="login" class="c" hidden>
+<input id="email" type="email" placeholder="E-mail do administrador"><input id="senha" type="password" placeholder="Senha">
+<button class="p" id="entrar">Entrar</button><button id="google">Entrar com Google</button></div>
+
+<div id="painel" hidden><nav id="abas"></nav><div id="lista"></div></div>
+<p id="msg" role="status"></p>
+
+<script type="module">
+const V="https://www.gstatic.com/firebasejs/11.6.1/firebase-";
+const $=id=>document.getElementById(id), msg=t=>$("msg").textContent=t||"";
+const el=(tag,texto,classe)=>{const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(classe)e.className=classe;return e};
+const botao=(t,fn,classe)=>{const b=el("button",t,classe);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){erro(e)}b.disabled=false};return b};
+const erro=e=>msg(e.code==="permission-denied"?"O Firebase não deixou. As regras precisam liberar isto para o administrador.":"Erro: "+(e.code||e.message));
+let cfg={apiKey:"AIzaSyCCsatfL8Rjh0Zq4OuiraJE82eqCOJQLxE",authDomain:"scrollpop-2db6a.firebaseapp.com",projectId:"scrollpop-2db6a",storageBucket:"scrollpop-2db6a.firebasestorage.app",messagingSenderId:"268050350183",appId:"1:268050350183:web:7d0eeb037077f5a867d4c2"};
+
+iniciar().catch(erro);
+
+async function iniciar(){
+  const [{initializeApp},A,F]=await Promise.all([import(V+"app.js"),import(V+"auth.js"),import(V+"firestore.js")]);
+  const app=initializeApp(cfg),auth=A.getAuth(app),db=F.getFirestore(app);
+  const ref=c=>F.doc(db,c);
+  const buscar=async(col,...q)=>(await F.getDocs(F.query(F.collection(db,col),...q))).docs.map(d=>({id:d.id,...d.data()}));
+  const videos=s=>buscar("videos",F.where("status","==",s),F.limit(100));
+
+  $("entrar").onclick=()=>A.signInWithEmailAndPassword(auth,$("email").value.trim(),$("senha").value).catch(()=>msg("E-mail ou senha incorretos."));
+  $("google").onclick=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(erro);
+
+  A.onAuthStateChanged(auth,async u=>{
+    $("login").hidden=!!u;$("painel").hidden=true;if(!u)return;
+    let admin=false;try{admin=(await F.getDoc(ref("admins/"+u.uid))).exists()}catch(e){}
+    if(!admin){await A.signOut(auth);return msg("Essa conta não é administradora. Código dela: "+u.uid)}
+    msg();$("painel").hidden=false;abrir("Aguardando");
+  });
+
+  function cartao(titulo,sub){const c=el("div",null,"c");c.append(el("b",titulo),el("br"),el("small",sub));return c}
+  function player(c,url){if(!url)return;const v=el("video");v.src=url;v.controls=true;v.preload="metadata";v.playsInline=true;c.append(v)}
+  const sumir=(c,t)=>{c.remove();msg(t)};
+
+  function cartaoVideo(v){
+    const c=cartao(v.titulo||"Sem título",(v.autorNome||"?")+" · "+(v.cat||"")+" · "+v.status);player(c,v.url);
+    const mudar=(status,motivo)=>F.updateDoc(ref("videos/"+v.id),{status,motivo}).then(()=>sumir(c,"Feito ✅"));
+    if(v.status!=="aprovado")c.append(botao("Aprovar",()=>mudar("aprovado",""),"p"));
+    if(v.status!=="recusado")c.append(botao(v.status==="aprovado"?"Retirar":"Recusar",async()=>{
+      const m=prompt("Motivo (a pessoa verá):","Não atende às regras da comunidade.");if(m!==null)await mudar("recusado",m)}));
+    c.append(botao("Apagar",async()=>{if(confirm("Apagar de vez?")){await F.deleteDoc(ref("videos/"+v.id));sumir(c,"Apagado ✅")}}));
+    return c;
+  }
+
+  const telas={
+    async Aguardando(){return (await videos("aguardando")).map(cartaoVideo)},
+    async Publicados(){return (await videos("aprovado")).map(cartaoVideo)},
+    async Recusados(){return (await videos("recusado")).map(cartaoVideo)},
+    async "Denúncias"(){
+      const grupos={};
+      for(const d of await buscar("denuncias",F.limit(100))){
+        const k=d.videoId+"|"+(d.comentarioId||"");(grupos[k]??={...d,ids:[]}).ids.push(d.id)}
+      return Promise.all(Object.values(grupos).map(async g=>{
+        const story=String(g.videoId).startsWith("story:");
+        const alvo=story?"stories/"+g.videoId.slice(6):"videos/"+g.videoId+(g.comentarioId?"/comentarios/"+g.comentarioId:"");
+        let d=null;try{d=(await F.getDoc(ref(alvo))).data()}catch(e){}
+        const tipo=story?"Story":g.comentarioId?"Comentário":"Vídeo";
+        const c=cartao(tipo+": "+(d?(d.titulo||d.t||d.texto||"sem texto"):"(já removido)"),g.ids.length+" denúncia(s) · "+(d?.autorNome||d?.autor||"?"));
+        player(c,d?.url);
+        const limpar=async t=>{for(const id of g.ids)await F.deleteDoc(ref("denuncias/"+id));sumir(c,t)};
+        if(d)c.append(botao("Remover",async()=>{
+          if(!confirm("Remover este conteúdo?"))return;
+          if(story||g.comentarioId)await F.deleteDoc(ref(alvo));
+          else await F.updateDoc(ref(alvo),{status:"recusado",motivo:"Removido após denúncia."});
+          await limpar("Removido ✅")},"p"));
+        c.append(botao("Ignorar",()=>limpar("Denúncia descartada")));
+        return c;
+      }));
+    },
+    async "Comentários"(){
+      const cartoes=[];
+      for(const v of (await videos("aprovado")).slice(0,40))
+        for(const m of await buscar("videos/"+v.id+"/comentarios",F.orderBy("criado","desc"),F.limit(10))){
+          const c=cartao(m.t,(m.autor||"?")+" em “"+(v.titulo||"vídeo")+"”");
+          c.append(botao("Excluir",async()=>{await F.deleteDoc(ref("videos/"+v.id+"/comentarios/"+m.id));sumir(c,"Excluído ✅")}));
+          cartoes.push(c)}
+      return cartoes;
+    },
+    async "Usuários"(){
+      return (await buscar("users",F.limit(200))).map(u=>cartao(u.nome||"Sem nome",(u.usuario||"")+" · "+(u.bio||"")))
+    }
+  };
+
+  let vez=0;
+  async function abrir(nome){
+    const minha=++vez;$("lista").replaceChildren();msg("Carregando…");
+    try{const itens=await telas[nome]();if(minha!==vez)return;$("lista").replaceChildren(...itens);msg(itens.length?itens.length+" item(ns)":"Nada por aqui.")}
+    catch(e){if(minha===vez)erro(e)}
+  }
+  $("abas").replaceChildren(...Object.keys(telas).map(n=>botao(n,()=>abrir(n))),botao("Sair",()=>A.signOut(auth)));
+}
+</script></body></html>
