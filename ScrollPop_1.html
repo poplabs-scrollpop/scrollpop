@@ -5634,6 +5634,13 @@ document.addEventListener("click",e=>{
 .offCx .offItem{position:relative;height:100%;scroll-snap-align:start}
 .offCx video{width:100%;height:100%;object-fit:contain}
 .offCx .offItem span{position:absolute;left:14px;bottom:14px;text-shadow:0 1px 4px #000}
+.offCx .offTopo button.on{background:#6c9be8}
+.offCx .offItem .offDel{position:absolute;right:10px;bottom:10px;background:#c0392b;z-index:1}
+.offCx .offLista.offGrade{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:260px;gap:6px;padding:6px;align-content:start;scroll-snap-type:none}
+.offCx .offGrade .offItem{height:260px;background:#151515;border-radius:12px;overflow:hidden}
+.offCx .offGrade video{object-fit:cover}
+.offCx .offGrade .offItem span{left:8px;right:8px;bottom:62px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.offCx .offGrade .offItem .offDel{left:8px;right:8px;bottom:8px}
 #offAviso{position:fixed;left:12px;right:12px;bottom:90px;z-index:99997;min-height:48px;border:0;border-radius:14px;background:#6c9be8;color:#fff;font:bold 15px sans-serif}
 </style>
 <style>.cNascR{font-size:13px;font-weight:700;margin:4px 2px -4px;text-align:left}#cNasc{min-height:48px}[data-tema=escuro] #cNasc,#app.preto~#cad #cNasc{color-scheme:dark}</style>
@@ -5657,23 +5664,45 @@ document.addEventListener("click",e=>{
     if(document.querySelector(".offCx"))return;
     document.querySelectorAll("video").forEach(v=>v.pause());
     const cx=novo("div","","offCx"),topo=novo("div","","offTopo"),lista=novo("div","","offLista"),info=novo("div","");
-    const sair=novo("button","✕ Fechar"),limpar=novo("button","Apagar");
-    info.style.cssText="width:100%";topo.append(sair,limpar,info);cx.append(topo,lista);document.body.append(cx);
-    const urls=[],olho=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
+    const sair=novo("button","✕ Fechar"),bTodos=novo("button","Ver todos"),bUm=novo("button","Um por um");
+    info.style.cssText="width:100%";topo.append(sair,bTodos,bUm,info);cx.append(topo,lista);document.body.append(cx);
+    let urls=[],itens=[],grade=true;
+    const olho=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
       if(e.intersectionRatio>=.6){if(!v.src){v.src=URL.createObjectURL(v.blob);urls.push(v.src)}v.play().catch(()=>{})}
-      else{v.pause();if(!e.isIntersecting&&v.src){URL.revokeObjectURL(v.src);v.removeAttribute("src");v.load()}}}),{threshold:[0,.6]});
-    const soltar=()=>{olho.disconnect();urls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
-    async function mostrar(){
-      soltar();lista.replaceChildren();
-      const itens=await banco("readonly",s=>s.getAll());
-      info.textContent=itens.length?itens.length+" vídeo(s) salvos":"Nenhum vídeo salvo. Com internet, abra os três pontinhos de um vídeo e toque em Baixar para ver offline.";
-      itens.forEach(i=>{const d=novo("div","","offItem"),v=novo("video");v.blob=i.blob;
-        v.loop=true;v.playsInline=true;v.onclick=()=>v.paused?v.play():v.pause();
-        d.append(v,novo("span",i.titulo));lista.append(d);olho.observe(v)});
+      else{v.pause();if(!e.isIntersecting&&v.src){URL.revokeObjectURL(v.src);v.removeAttribute("src");v.load()}}}),{root:lista,threshold:[0,.6]});
+    const soltar=()=>{olho.disconnect();lista.querySelectorAll("video").forEach(v=>v.pause());urls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
+    const contar=()=>{info.textContent=itens.length?itens.length+" vídeo(s) salvos":"Nenhum vídeo salvo. Com internet, abra os três pontinhos de um vídeo e toque em Baixar para ver offline."};
+    /* apaga só o vídeo escolhido; o primeiro toque pede confirmação */
+    function botaoApagar(i,d){
+      const b=novo("button","Apagar","offDel");let t;
+      b.onclick=async e=>{
+        e.stopPropagation();
+        if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar?";t=setTimeout(()=>{delete b.dataset.ok;b.textContent="Apagar"},3000);return}
+        clearTimeout(t);b.disabled=true;
+        try{await banco("readwrite",s=>s.delete(i.url))}catch(_){b.disabled=false;return aviso("Não foi possível apagar")}
+        itens=itens.filter(x=>x.url!==i.url);
+        const v=d.querySelector("video");olho.unobserve(v);v.pause();d.remove();contar();
+      };
+      return b;
+    }
+    function desenhar(inicio){
+      soltar();lista.replaceChildren();lista.scrollTop=0;
+      lista.classList.toggle("offGrade",grade);
+      bTodos.classList.toggle("on",grade);bUm.classList.toggle("on",!grade);
+      contar();
+      let alvo;
+      itens.forEach(i=>{const d=novo("div","","offItem"),v=novo("video");v.blob=i.blob;v.playsInline=true;
+        d.append(v,novo("span",i.titulo),botaoApagar(i,d));lista.append(d);
+        if(grade){v.muted=true;v.preload="metadata";const u=URL.createObjectURL(i.blob);urls.push(u);v.src=u+"#t=0.1";
+          v.onclick=()=>{grade=false;desenhar(i.url)}}
+        else{v.loop=true;v.onclick=()=>v.paused?v.play():v.pause();olho.observe(v);if(i.url===inicio)alvo=d}
+      });
+      if(alvo)alvo.scrollIntoView();
     }
     sair.onclick=()=>{soltar();cx.remove()};
-    limpar.onclick=async()=>{await banco("readwrite",s=>s.clear());mostrar()};
-    mostrar().catch(()=>{info.textContent="Este aparelho não permitiu salvar vídeos."});
+    bTodos.onclick=()=>{grade=true;desenhar()};
+    bUm.onclick=()=>{grade=false;desenhar()};
+    banco("readonly",s=>s.getAll()).then(r=>{itens=r;desenhar()}).catch(()=>{info.textContent="Este aparelho não permitiu salvar vídeos."});
   }
   let baixando=false;
   window.spBaixarUm=async v=>{
