@@ -66,10 +66,10 @@ if os.path.exists(p) and d:
 try:
     m = open(MAN, encoding="utf-8").read()
     novas = ""
-    for perm in ("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA"):
+    for perm in ("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
         if "android.permission." + perm + '"' not in m:
             novas += '    <uses-permission android:name="android.permission.' + perm + '" />\n'
-    for feat in ("android.hardware.microphone", "android.hardware.camera"):
+    for feat in ("android.hardware.microphone", "android.hardware.camera", "android.hardware.location.gps"):
         if feat not in m:
             novas += '    <uses-feature android:name="' + feat + '" android:required="false" />\n'
     if novas:
