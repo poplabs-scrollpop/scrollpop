@@ -5522,6 +5522,70 @@ html body .conv .cvA[data-k="social"][style]{background:linear-gradient(135deg,#
 html body .conv .cvA[data-k="videos"][style]{background:linear-gradient(135deg,#3B82F6,#6C4DF5)!important;border:0!important;color:#fff!important}
 html body .conv .cvA[data-k][style] svg,html body .conv .cvA[data-k][style] svg *{color:#fff!important;stroke:#fff!important;stroke-width:2!important}
 </style>
+<script id="spCapas">
+/* capa profissional em todos os vídeos: nunca mostra o ícone padrão do Android */
+(()=>{
+  const VAZIO="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  const marca=()=>typeof POSTER_MARCA==="string"?POSTER_MARCA:VAZIO;
+  const criar=document.createElement;
+  document.createElement=function(tag,o){
+    const e=criar.call(document,tag,o);
+    if(String(tag).toLowerCase()==="video")e.poster=marca();
+    return e;
+  };
+  function capa(v){
+    if(!v.getAttribute("poster"))v.poster=marca();
+    /* vídeos offline: usa uma cena real do próprio vídeo como capa */
+    if(v.blob&&!v.spCapa&&typeof _umaCapa==="function"){
+      v.spCapa=1;const u=URL.createObjectURL(v.blob);
+      _umaCapa(v,u,()=>URL.revokeObjectURL(u));
+    }
+  }
+  const ver=n=>{if(n.nodeType!==1)return;if(n.tagName==="VIDEO")capa(n);n.querySelectorAll("video").forEach(capa)};
+  new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(ver))).observe(document.documentElement,{childList:true,subtree:true});
+  ver(document.documentElement);
+})();
+/* "Carregando…" vira um indicador giratório; imagem que falha não mostra ícone quebrado */
+(()=>{
+  const st=document.createElement("style");
+  st.textContent='.spGira{font-size:0!important;display:flex!important;justify-content:center;align-items:center;min-height:96px;width:100%;grid-column:1/-1}.spGira::after{content:"";width:36px;height:36px;border-radius:50%;border:3px solid rgba(128,128,128,.25);border-top-color:#6c9be8;animation:spGiro .8s linear infinite}@keyframes spGiro{to{transform:rotate(360deg)}}img.spFalhou{color:transparent;background:#1b2147}';
+  document.head.append(st);
+  const rever=e=>{
+    if(e.nodeType!==1||e.closest("#abSplash,script,style"))return;
+    const g=!e.children.length&&e.textContent.trim()==="Carregando…";
+    e.classList.toggle("spGira",g);
+    if(g){e.setAttribute("role","status");e.setAttribute("aria-label","Carregando")}
+    else if(e.getAttribute("aria-label")==="Carregando"){e.removeAttribute("aria-label");e.removeAttribute("role")}
+  };
+  const tudo=n=>{if(n.nodeType!==1)return;rever(n);n.querySelectorAll("p,div,small,span").forEach(rever)};
+  new MutationObserver(l=>l.forEach(m=>{rever(m.target);m.addedNodes.forEach(tudo)})).observe(document.body,{childList:true,subtree:true});
+  tudo(document.body);
+  const VAZIO="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  document.addEventListener("error",e=>{const i=e.target;if(i.tagName==="IMG"&&!i.classList.contains("spFalhou")){i.classList.add("spFalhou");i.src=VAZIO}},true);
+  document.addEventListener("load",e=>{const i=e.target;if(i.tagName==="IMG"&&i.src!==VAZIO)i.classList.remove("spFalhou")},true);
+})();
+</script>
+<style id="spLeve">*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>
+<script id="spLeveJs">
+/* app mais leve: só mantém carregados os vídeos perto da tela */
+(()=>{
+  const feed=document.getElementById("feed");
+  if(!feed||!("IntersectionObserver" in window))return;
+  const perto=new IntersectionObserver(es=>es.forEach(e=>{
+    const v=e.target.querySelector("video");if(!v)return;
+    if(e.isIntersecting){
+      if(v.dataset.guardado){v.preload="metadata";v.src=v.dataset.guardado;delete v.dataset.guardado}
+    }else{
+      const s=v.getAttribute("src");
+      if(s){v.pause();v.dataset.guardado=s;v.removeAttribute("src");v.load()}
+    }
+  }),{root:feed,rootMargin:"200% 0px"});
+  const vistos=new WeakSet();
+  const olhar=()=>[...feed.children].forEach(c=>{if(!vistos.has(c)){vistos.add(c);perto.observe(c)}});
+  new MutationObserver(l=>{l.forEach(m=>m.removedNodes.forEach(n=>{if(n.nodeType===1&&!n.isConnected){perto.unobserve(n);vistos.delete(n)}}));olhar()}).observe(feed,{childList:true});
+  olhar();
+})();
+</script>
 </body>
 </html>
 
@@ -5654,7 +5718,7 @@ document.addEventListener("click",e=>{
       }catch(e){falhou()}
     });
   }
-  setInterval(ajustar,500);ajustar();
+  setInterval(ajustar,1500);ajustar();
 })();
 </script>
 
@@ -5687,6 +5751,11 @@ document.addEventListener("click",e=>{
 #offAviso{position:fixed;left:12px;right:12px;bottom:90px;z-index:99997;min-height:48px;border:0;border-radius:14px;background:#6c9be8;color:#fff;font:bold 15px sans-serif}
 </style>
 <style>.cNascR{font-size:13px;font-weight:700;margin:4px 2px -4px;text-align:left}#cNasc{min-height:48px}[data-tema=escuro] #cNasc,#app.preto~#cad #cNasc{color-scheme:dark}</style>
+<style id="spOffEnv">
+.offCx .offItem .offEnv{position:absolute;right:60px;bottom:8px;z-index:1;width:44px;min-height:44px;padding:0;background:rgba(0,0,0,.6)}
+.offCx .offItem .offDel{z-index:2}
+.offCx .offGrade .offItem span{right:112px}
+</style>
 <style id="spOffBt">
 #perfil #offBt{display:flex!important;align-items:center;gap:14px;width:calc(100% - 24px)!important;min-height:64px;margin:16px 12px!important;padding:10px 16px!important;border:0!important;border-radius:12px!important;background:rgba(128,128,128,.13)!important;color:var(--texto)!important;font:700 15px/1.3 system-ui,Roboto,sans-serif!important;text-align:left}
 #perfil #offBt svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--suave);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -5732,6 +5801,23 @@ document.addEventListener("click",e=>{
       };
       return b;
     }
+    function botaoEnviar(i){
+      const b=novo("button","","offEnv");b.innerHTML=svg("M14 5l7 7-7 7v-4c-6 0-9 2-11 5 0-7 4-11 11-11V5z");b.setAttribute("aria-label","Compartilhar vídeo");
+      b.onclick=async e=>{
+        e.stopPropagation();
+        const app=typeof linkApp==="function"?linkApp():"",nome=i.titulo||"Vídeo do ScrollPop";
+        try{
+          /* se o aparelho permitir, envia o próprio arquivo do vídeo */
+          const f=new File([i.blob],"scrollpop.mp4",{type:i.blob.type||"video/mp4"});
+          if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:nome});return}
+          let texto=nome;
+          if(/^https:/.test(i.url))texto+="\n🎬 Assista: "+i.url;
+          if(app)texto+="\nConheça o ScrollPop: "+app;
+          if(!await compartilharNativo({title:"ScrollPop",text:texto})){await navigator.clipboard.writeText(texto);aviso("Texto copiado")}
+        }catch(err){if(!err||err.name!=="AbortError")aviso("Não foi possível compartilhar")}
+      };
+      return b;
+    }
     function desenhar(inicio){
       soltar();lista.replaceChildren();lista.scrollTop=0;
       lista.classList.toggle("offGrade",grade);
@@ -5739,7 +5825,7 @@ document.addEventListener("click",e=>{
       contar();
       let alvo;
       itens.forEach(i=>{const d=novo("div","","offItem"),v=novo("video");v.blob=i.blob;v.playsInline=true;
-        d.append(v,novo("span",i.titulo),botaoApagar(i,d));lista.append(d);
+        d.append(v,novo("span",i.titulo),botaoApagar(i,d),botaoEnviar(i));lista.append(d);
         if(grade){v.muted=true;v.preload="metadata";const u=URL.createObjectURL(i.blob);urls.push(u);v.src=u+"#t=0.1";
           v.onclick=()=>{grade=false;desenhar(i.url)}}
         else{v.loop=true;v.onclick=()=>v.paused?v.play():v.pause();olho.observe(v);if(i.url===inicio)alvo=d}
