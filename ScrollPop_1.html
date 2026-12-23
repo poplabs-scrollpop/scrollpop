@@ -595,8 +595,6 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
       <input class="cp" id="vTitulo" placeholder="Título do vídeo (use #hashtags)" maxlength="100"><select class="cp" id="vCat" aria-label="Categoria"></select>
       <label class="aceite" id="lDes" style="display:none"><input type="checkbox" id="vDesafio"><span id="vDesTx"></span></label>
       <label class="aceite" id="lPriv"><input type="checkbox" id="vPriv"><span>🔒 Privado: só eu vejo. Fica guardado na sua conta, sem aprovação.</span></label>
-      <label class="aceite"><input type="checkbox" id="vCena"><span>🎬 Este vídeo tem cena de filme ou série</span></label>
-      <div id="cenaBox" hidden><details><summary>Ler as regras para cenas</summary><h3>Cenas de filmes e séries</h3><ul><li>Só publique com autorização escrita do titular, licença que permita esse uso ou obra em domínio público.</li><li>Informe o título e o titular e envie o comprovante.</li><li>Respeite os trechos, o prazo, os países e o uso autorizados.</li><li>Dar crédito, não lucrar ou usar poucos segundos não é autorização.</li><li>A trilha sonora pode exigir autorização separada.</li><li>Não valem filmes piratas, cenas sexuais, violência extrema ou ódio.</li><li>O vídeo passa por análise e pode ser removido se houver denúncia ou a autorização vencer.</li><li>O titular pode pedir a remoção, quem publicou pode contestar com provas e quem repetir infrações perde a conta.</li></ul></details><input class="cp" id="vObra" placeholder="Título do filme ou série" maxlength="80"><input class="cp" id="vTitular" placeholder="Quem autorizou (titular ou licença)" maxlength="80"><p class="dica">Comprovante (foto ou print, máx. 8 MB). Cubra dados pessoais.</p><input type="file" id="vProva" accept="image/*" aria-label="Comprovante"><label class="aceite"><input type="checkbox" id="vAutor"><span>Li e tenho autorização.</span></label></div>
       <label class="aceite" id="lTermos"><input type="checkbox" id="vTermos"><span>Li e aceito os termos de uso e as regras da comunidade.</span></label>
       <button class="btn s" id="vRegras">Ler termos e regras</button>
       <div id="vErro" class="erro"></div>
@@ -608,8 +606,8 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
       <h3>Pode enviar</h3>
       <ul><li>Vídeos feitos por você ou com permissão de quem aparece.</li><li>Conteúdo criativo, educativo, divertido ou do seu dia a dia.</li><li>Músicas e imagens que você tem direito de usar.</li></ul>
       <h3>Não pode enviar</h3>
-      <ul><li>Violência, nudez ou conteúdo sexual.</li><li>Ódio, discriminação, assédio ou ameaças.</li><li>Golpes, drogas, armas ou atividades ilegais.</li><li>Vídeos de outras pessoas ou com direitos autorais sem permissão.</li><li>Dados pessoais ou imagens de pessoas sem o consentimento delas.</li></ul>
-      <h3>Cenas de filmes e séries</h3><ul><li>Só publique com autorização escrita do titular, licença que permita esse uso ou obra em domínio público.</li><li>Informe o título e o titular e envie o comprovante.</li><li>Respeite os trechos, o prazo, os países e o uso autorizados.</li><li>Dar crédito, não lucrar ou usar poucos segundos não é autorização.</li><li>A trilha sonora pode exigir autorização separada.</li><li>Não valem filmes piratas, cenas sexuais, violência extrema ou ódio.</li><li>O vídeo passa por análise e pode ser removido se houver denúncia ou a autorização vencer.</li><li>O titular pode pedir a remoção, quem publicou pode contestar com provas e quem repetir infrações perde a conta.</li></ul><h3>Como funciona a aprovação</h3>
+      <ul><li>Violência, nudez ou conteúdo sexual.</li><li>Ódio, discriminação, assédio ou ameaças.</li><li>Golpes, drogas, armas ou atividades ilegais.</li><li>Vídeos de outras pessoas ou com direitos autorais sem permissão.</li><li>Cenas ou trechos de filmes, séries, novelas e programas de TV.</li><li>Dados pessoais ou imagens de pessoas sem o consentimento delas.</li></ul>
+      <h3>Como funciona a aprovação</h3>
       <p>Todo vídeo é revisado antes de ser publicado e fica com o status Aguardando até lá. Ele pode ser aprovado ou recusado. Você pode excluir seus vídeos quando quiser, e qualquer pessoa pode denunciar um vídeo publicado.</p>
       <h3>Termos de uso</h3>
       <p>Ao enviar um vídeo, você declara que é o dono dele ou tem autorização para usá-lo, e permite que o app o exiba a outras pessoas caso seja aprovado. Você é responsável pelo que envia. Vídeos que violem estas regras podem ser removidos e contas podem ser bloqueadas. Menores de 18 anos precisam da autorização de um responsável. Os dados da conta ficam no Firebase (Google) e os vídeos enviados ficam no Cloudinary. Veja a <a href="#" class="lkPriv">política de privacidade</a> para saber mais.</p>
@@ -2776,18 +2774,9 @@ $("#vEnviar").onclick=()=>{
   if(titulo.length<2)return erroV("Digite um título para o vídeo.");
   if(!pref.termos){if(!$("#vTermos").checked)return erroV("Aceite os termos de uso para enviar.");pref.termos=Date.now();salvarPref()}
   const f=arqSel;
-  let cena=null;
-  if($("#vCena").checked&&!($("#vPriv")&&$("#vPriv").checked)){
-    const obra=$("#vObra").value.trim(),titular=$("#vTitular").value.trim(),prova=$("#vProva").files[0];
-    if(!obra||!titular||!prova||!$("#vAutor").checked)return erroV("Preencha a obra, quem autorizou, o comprovante e marque a autorização.");
-    if(prova.size>8e6)return erroV("Comprovante muito grande (máx. 8 MB).");
-    cena={obra,titular,prova};
-  }
   if(videos.filter(x=>x.autor==="eu"&&x.status!=="recusado").length>=limiteVideos())return erroV("Você atingiu o limite de "+limiteVideos()+" vídeos. Use Brilhos para ganhar mais espaço.");
   const priv=!!($("#vPriv")&&$("#vPriv").checked);
   const v={id:Date.now(),tema:0,autor:"eu",dono:pref.uid||"",titulo,curt:0,curtiu:false,coms:[],blob:f,src:URL.createObjectURL(f),criado:Date.now(),status:priv?"privado":"aguardando",cat:$("#vCat").value,desafio:(!priv&&$("#vDesafio")&&$("#vDesafio").checked)?desafioHoje().dia:""};
-  if(cena)v.cena=cena;
-  $("#vCena").checked=$("#vAutor").checked=false;$("#cenaBox").hidden=true;$("#vObra").value=$("#vTitular").value=$("#vProva").value="";
   videos.unshift(v);salvarVideo(v);nuvemEnviar(v);
   arqSel=null;$("#vTitulo").value="";erroV("");
   if($("#vPriv")){$("#vPriv").checked=false;$("#vEnviar").textContent="Enviar para aprovação"}
@@ -2795,7 +2784,6 @@ $("#vEnviar").onclick=()=>{
   if(priv){marcarPerfil("priv");aviso("Salvo como privado 🔒")}
   else{aviso("Enviado! Aguardando aprovação.");setTimeout(()=>missao("enviar",v.id),2200)}
 };
-$("#vCena").onchange=()=>{$("#cenaBox").hidden=!$("#vCena").checked};
 $("#vPriv").onchange=()=>{$("#vEnviar").textContent=$("#vPriv").checked?"Salvar como privado":"Enviar para aprovação"};
 async function hashPin(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("vev:"+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return "p:"+s}}
 $("#admin").onclick=async()=>{
