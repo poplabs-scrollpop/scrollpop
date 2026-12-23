@@ -37,6 +37,7 @@ header{padding:calc(var(--safe-area-inset-top, env(safe-area-inset-top,0px)) + 1
 .logo{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--azul),var(--lilas));display:grid;place-items:center}
 .logo i{width:10px;height:10px;border-radius:50%;background:#fff;display:block}
 header h1{font-size:19px;letter-spacing:.2px;color:var(--azul-esc)}
+[data-tema=escuro] header h1{color:#fff!important}
 main{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none}
 .view.on{display:block}
@@ -4372,14 +4373,14 @@ html[data-tema=escuro] #perfil,html[data-tema=escuro] .view{background:#000}
 <style>/* stories */
 .stRow{display:flex;gap:14px;overflow-x:auto;padding:10px 4px 12px;margin:0 -4px;scrollbar-width:none;align-items:flex-start}
 .stRow::-webkit-scrollbar{display:none}
-.stIt{flex:0 0 auto;width:68px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;box-shadow:none;border:0;padding:0;color:var(--texto)}
-.stAv{position:relative;width:64px;height:64px;border-radius:50%;padding:3px;background:var(--lilas-cl)}
+.stIt{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;box-shadow:none;border:0;padding:0;color:var(--texto)}
+.stAv{position:relative;width:82px;height:82px;border-radius:50%;padding:3px;background:var(--lilas-cl)}
 .stAv.tem{background:linear-gradient(135deg,#6C9BE8,#A78BFA 55%,#F472B6)}
 .stAv.tem.visto{background:#9aa0b4;opacity:.75}
 .stFt{width:100%;height:100%;border-radius:50%;border:3px solid var(--fundo);background-size:cover;background-position:center;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;box-sizing:border-box}
 .stFt.mini{width:36px;height:36px;flex:0 0 36px;border:2px solid rgba(255,255,255,.8);font-size:14px}
-.stMais{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#4F8DF0;color:#fff;border:2px solid var(--fundo);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1}
-.stNm{font-size:12px;font-weight:600;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stMais{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:#4F8DF0;color:#fff;border:2px solid var(--fundo);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1}
+.stNm{font-size:13px;font-weight:600;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stDica{align-self:center;font-size:12px;color:var(--suave);max-width:170px;line-height:1.3}
 .stOv{position:absolute;inset:0;z-index:29;background:#000!important;color:#fff;display:flex;flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .stOv .stMd{position:absolute;inset:0;display:grid;place-items:center}
@@ -5489,6 +5490,38 @@ html #dmTela .dmPerfil small{color:#fff}
 html #dmTela .dmPerfil .dmAcao{color:#fff;border:1.5px solid rgba(255,255,255,.75);background:rgba(255,255,255,.14)}
 html #dmTela .dmPerfil [hidden]{display:none}
 </style>
+<script>
+/* feed em loop: arrastar para cima no último vídeo volta ao primeiro */
+(()=>{
+  const f=document.getElementById("feed");if(!f)return;
+  let x0=0,y0=0,noFim=false;
+  f.addEventListener("touchstart",e=>{
+    noFim=e.touches.length===1&&f.scrollTop+f.clientHeight>=f.scrollHeight-4;
+    if(noFim){x0=e.touches[0].clientX;y0=e.touches[0].clientY}
+  },{passive:true});
+  const fim=e=>{
+    if(!noFim)return;noFim=false;
+    const t=e.changedTouches[0],dy=t.clientY-y0,dx=t.clientX-x0;
+    if(dy<-60&&Math.abs(dy)>Math.abs(dx)*1.5)f.scrollTo({top:0,behavior:"instant"});
+  };
+  f.addEventListener("touchend",fim,{passive:true});
+  f.addEventListener("touchcancel",fim,{passive:true});
+})();
+</script>
+<style id="spPintura">
+/* ícones de Mensagens: fundo cheio e desenho branco */
+html body #msgAt button:nth-child(1) .mti{background:linear-gradient(135deg,#F43F7E,#D6246A)!important;border:0!important;color:#fff!important}
+html body #msgAt button:nth-child(2) .mti{background:linear-gradient(135deg,#2F9BFF,#1D6FE0)!important;border:0!important;color:#fff!important}
+html body #msgAt button:nth-child(3) .mti{background:linear-gradient(135deg,#8B5CF6,#6336D9)!important;border:0!important;color:#fff!important}
+html body #msgAt .mti svg,html body #msgAt .mti svg *{color:#fff!important;stroke:#fff!important;stroke-width:2!important;fill:none!important}
+html body #msgAt button:first-child .mti svg path{fill:#fff!important}
+html body .conv .cvA[data-k="missoes"][style]{background:linear-gradient(135deg,#7C5CFF,#5A3FE0)!important;border:0!important;color:#fff!important}
+html body .conv .cvA[data-k="vivi"][style]{background:linear-gradient(135deg,#FF8A3D,#F2631E)!important;border:0!important;color:#fff!important}
+html body .conv .cvA[data-k="brilhos"][style]{background:linear-gradient(135deg,#F5B301,#E08E00)!important;border:0!important;color:#fff!important}
+html body .conv .cvA[data-k="social"][style]{background:linear-gradient(135deg,#12B8A6,#0A8F87)!important;border:0!important;color:#fff!important}
+html body .conv .cvA[data-k="videos"][style]{background:linear-gradient(135deg,#3B82F6,#6C4DF5)!important;border:0!important;color:#fff!important}
+html body .conv .cvA[data-k][style] svg,html body .conv .cvA[data-k][style] svg *{color:#fff!important;stroke:#fff!important;stroke-width:2!important}
+</style>
 </body>
 </html>
 
@@ -5634,13 +5667,23 @@ document.addEventListener("click",e=>{
 .offCx .offItem{position:relative;height:100%;scroll-snap-align:start}
 .offCx video{width:100%;height:100%;object-fit:contain}
 .offCx .offItem span{position:absolute;left:14px;bottom:14px;text-shadow:0 1px 4px #000}
-.offCx .offTopo button.on{background:#6c9be8}
-.offCx .offItem .offDel{position:absolute;right:10px;bottom:10px;background:#c0392b;z-index:1}
-.offCx .offLista.offGrade{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:260px;gap:6px;padding:6px;align-content:start;scroll-snap-type:none}
-.offCx .offGrade .offItem{height:260px;background:#151515;border-radius:12px;overflow:hidden}
+.offCx .offTopo{display:block;padding:8px 12px 10px;border-bottom:1px solid #222}
+.offCx .offCab{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.offCx .offTit b{display:block;font-size:18px}
+.offCx .offTit div{font-size:12px;color:#9a9a9a;line-height:1.4}
+.offCx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.offCx .offVoltar{width:44px;flex:none;padding:0;background:transparent}
+.offCx .offAbas{display:flex;background:#1a1a1a;border-radius:10px;padding:3px}
+.offCx .offAbas button{flex:1;min-height:38px;border-radius:8px;background:transparent;color:#9a9a9a;font-weight:600}
+.offCx .offAbas button.on{background:#333;color:#fff}
+.offCx .offItem .offDel{position:absolute;right:8px;bottom:8px;z-index:1;min-width:44px;min-height:44px;padding:0 10px;background:rgba(0,0,0,.6)}
+.offCx .offItem .offDel[data-ok]{background:#c0392b}
+.offCx .offItem span{right:110px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.offCx .offLista.offGrade{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:260px;gap:8px;padding:8px;align-content:start;scroll-snap-type:none}
+.offCx .offGrade .offItem{height:260px;background:#151515;border-radius:10px;overflow:hidden}
 .offCx .offGrade video{object-fit:cover}
-.offCx .offGrade .offItem span{left:8px;right:8px;bottom:62px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.offCx .offGrade .offItem .offDel{left:8px;right:8px;bottom:8px}
+.offCx .offGrade .offItem span{left:10px;right:60px;bottom:21px;font-size:13px}
+.offCx .offGrade .offItem .offDel[data-ok]~span{display:none}
 #offAviso{position:fixed;left:12px;right:12px;bottom:90px;z-index:99997;min-height:48px;border:0;border-radius:14px;background:#6c9be8;color:#fff;font:bold 15px sans-serif}
 </style>
 <style>.cNascR{font-size:13px;font-weight:700;margin:4px 2px -4px;text-align:left}#cNasc{min-height:48px}[data-tema=escuro] #cNasc,#app.preto~#cad #cNasc{color-scheme:dark}</style>
@@ -5664,20 +5707,24 @@ document.addEventListener("click",e=>{
     if(document.querySelector(".offCx"))return;
     document.querySelectorAll("video").forEach(v=>v.pause());
     const cx=novo("div","","offCx"),topo=novo("div","","offTopo"),lista=novo("div","","offLista"),info=novo("div","");
-    const sair=novo("button","✕ Fechar"),bTodos=novo("button","Ver todos"),bUm=novo("button","Um por um");
-    info.style.cssText="width:100%";topo.append(sair,bTodos,bUm,info);cx.append(topo,lista);document.body.append(cx);
+    const sair=novo("button","","offVoltar"),bTodos=novo("button","Todos"),bUm=novo("button","Assistir");
+    const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+    sair.innerHTML=svg("M15 5l-7 7 7 7");sair.setAttribute("aria-label","Fechar");
+    const cab=novo("div","","offCab"),tit=novo("div","","offTit"),abas=novo("div","","offAbas");
+    tit.append(novo("b","Vídeos offline"),info);cab.append(sair,tit);abas.append(bTodos,bUm);topo.append(cab,abas);cx.append(topo,lista);document.body.append(cx);
     let urls=[],itens=[],grade=true;
     const olho=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
       if(e.intersectionRatio>=.6){if(!v.src){v.src=URL.createObjectURL(v.blob);urls.push(v.src)}v.play().catch(()=>{})}
       else{v.pause();if(!e.isIntersecting&&v.src){URL.revokeObjectURL(v.src);v.removeAttribute("src");v.load()}}}),{root:lista,threshold:[0,.6]});
     const soltar=()=>{olho.disconnect();lista.querySelectorAll("video").forEach(v=>v.pause());urls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
-    const contar=()=>{info.textContent=itens.length?itens.length+" vídeo(s) salvos":"Nenhum vídeo salvo. Com internet, abra os três pontinhos de um vídeo e toque em Baixar para ver offline."};
+    const contar=()=>{info.textContent=itens.length?itens.length+(itens.length===1?" vídeo salvo":" vídeos salvos"):"Nenhum vídeo salvo. Com internet, abra os três pontinhos de um vídeo e toque em Baixar para ver offline."};
     /* apaga só o vídeo escolhido; o primeiro toque pede confirmação */
     function botaoApagar(i,d){
-      const b=novo("button","Apagar","offDel");let t;
+      const lixo=svg("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5");
+      const b=novo("button","","offDel");b.innerHTML=lixo;b.setAttribute("aria-label","Excluir vídeo");let t;
       b.onclick=async e=>{
         e.stopPropagation();
-        if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar?";t=setTimeout(()=>{delete b.dataset.ok;b.textContent="Apagar"},3000);return}
+        if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Excluir?";t=setTimeout(()=>{delete b.dataset.ok;b.innerHTML=lixo},3000);return}
         clearTimeout(t);b.disabled=true;
         try{await banco("readwrite",s=>s.delete(i.url))}catch(_){b.disabled=false;return aviso("Não foi possível apagar")}
         itens=itens.filter(x=>x.url!==i.url);
