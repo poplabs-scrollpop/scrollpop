@@ -1842,7 +1842,7 @@ async function nuvemPerfilCarregar(){
     const r=await FS.getDocument({reference:"users/"+pref.uid}),d=r&&r.snapshot&&r.snapshot.data;
     if(!d)return false;
     eu.nome=limparNome(d.nome||eu.nome);eu.user=d.usuario||eu.user;pref.userTs=d.usuarioTs||pref.userTs||0;eu.bio=d.bio||eu.bio;
-    pref.avatar=d.avatar||"";pref.fotoUrl=hdF(d.foto)||pref.fotoUrl||"";pref.capa=d.capa||0;pref.cor=d.cor||"oceano";pref.humor=d.humor||"";pref.interesses=d.interesses||[];if(d.bloqueados&&typeof d.bloqueados==="object"){pref.bloqUid=d.bloqueados;Object.values(d.bloqueados).forEach(n=>{if(!pref.bloq.includes(n))pref.bloq.push(n)})}
+    pref.avatar=d.avatar||"";pref.fotoUrl=hdF(d.foto)||pref.fotoUrl||"";pref.capa=d.capa||0;pref.cor=d.cor||"oceano";pref.humor=d.humor||"";pref.interesses=d.interesses||[];try{const rb=await FS.getCollection({reference:"users/"+pref.uid+"/bloqueios"}),antigos=d.bloqueados||{},m=Object.assign({},antigos);(rb.snapshots||[]).forEach(x=>{m[x.id]=(x.data||{}).nome||""});pref.bloqUid=m;Object.values(m).forEach(n=>{if(n&&!pref.bloq.includes(n))pref.bloq.push(n)});if(Object.keys(antigos).length)nuvemBloqueios()}catch(e){}
     pref.eu={nome:eu.nome,user:eu.user,bio:eu.bio};salvarPref();aplicarCor(pref.cor);return true;
   }catch(e){return false}
 }
@@ -2197,13 +2197,31 @@ async function nuvemIniciar(){
   }catch(e){}finally{nuvemOcupada=false}
 }
 /* ===== CURTIDAS, COMENTÁRIOS E ADMIN NA NUVEM ===== */
+/* Curtida/comentário e contador são gravados juntos (lote): as regras do Firebase exigem isso. */
+async function nuvemVideo(id){const r=await FS.getDocument({reference:"videos/"+id});return (r&&r.snapshot&&r.snapshot.data)||{}}
 async function nuvemCurtir(v){
   if(!NUVEM_ATIVA||!v.nuvemId||!pref.uid)return;
-  const ref="videos/"+v.nuvemId+"/curtidas/"+pref.uid;
-  try{
-    if(v.curtiu)await FS.setDocument({reference:ref,data:{uid:pref.uid,criado:Date.now()}});else await FS.deleteDocument({reference:ref});
-    await FS.updateDocument({reference:"videos/"+v.nuvemId,data:{curtidas:Math.max(0,v.curt)}});
-  }catch(e){}
+  const vr="videos/"+v.nuvemId,ref=vr+"/curtidas/"+pref.uid,curtir=!!v.curtiu;
+  for(let t=0;t<2;t++){
+    try{
+      const d=await nuvemVideo(v.nuvemId),n=d.curtidas||0;
+      const ops=[curtir?{type:"set",reference:ref,data:{uid:pref.uid,criado:Date.now()}}:{type:"delete",reference:ref}];
+      if(d.status==="aprovado")ops.push({type:"update",reference:vr,data:{curtidas:curtir?n+1:Math.max(0,n-1)}});
+      await FS.writeBatch({operations:ops});return;
+    }catch(e){}
+  }
+}
+function novoIdNuvem(){const l="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";return Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>l[x%l.length]).join("")}
+async function nuvemComLote(videoId,cid,dados){
+  const vr="videos/"+videoId,ref=vr+"/comentarios/"+cid;
+  for(let t=0;;t++){
+    try{
+      const d=await nuvemVideo(videoId),n=d.comentarios||0;
+      const ops=[dados?{type:"set",reference:ref,data:dados}:{type:"delete",reference:ref}];
+      if(d.status==="aprovado")ops.push({type:"update",reference:vr,data:{comentarios:dados?n+1:Math.max(0,n-1),ultimoCom:cid}});
+      await FS.writeBatch({operations:ops});return;
+    }catch(e){if(t)throw e}
+  }
 }
 async function carregarComsNuvem(v){
   if(!NUVEM_ATIVA||!v.nuvemId)return;
@@ -2215,9 +2233,9 @@ async function carregarComsNuvem(v){
 async function nuvemComentar(v,c){
   if(!NUVEM_ATIVA||!v.nuvemId||!pref.uid)return;
   try{
-    const r=await FS.addDocument({reference:"videos/"+v.nuvemId+"/comentarios",data:{uid:pref.uid,autor:c.a,t:c.t,criado:Date.now()}});
-    c.id=r&&r.reference&&r.reference.id;
-    await FS.updateDocument({reference:"videos/"+v.nuvemId,data:{comentarios:v.coms.length}});
+    const id=novoIdNuvem();
+    await nuvemComLote(v.nuvemId,id,{uid:pref.uid,autor:c.a,t:c.t,criado:Date.now()});
+    c.id=id;
   }catch(e){aviso("Não consegui enviar o comentário")}
 }
 async function acaoComentario(c){
@@ -2227,9 +2245,8 @@ async function acaoComentario(c){
   if(!r.val)return;
   try{
     if(pode&&c.id){
-      await FS.deleteDocument({reference:"videos/"+v.nuvemId+"/comentarios/"+c.id});
+      await nuvemComLote(v.nuvemId,c.id);
       v.coms=v.coms.filter(x=>x!==c);
-      await FS.updateDocument({reference:"videos/"+v.nuvemId,data:{comentarios:v.coms.length}});
       desenharComs();atual.contador.textContent=v.coms.length;$("#cTit").textContent="Comentários ("+v.coms.length+")";
     }else if(!pode){
       await FS.addDocument({reference:"denuncias",data:{videoId:v.nuvemId,comentarioId:c.id||"",uid:pref.uid,criado:Date.now()}});
@@ -2258,8 +2275,7 @@ async function abrirComentariosRecentes(){
         const bx=el("button","btn p mini","Excluir");
         bx.onclick=async()=>{
           try{
-            await FS.deleteDocument({reference:"videos/"+v.id+"/comentarios/"+sc.id});
-            await FS.updateDocument({reference:"videos/"+v.id,data:{comentarios:Math.max(0,(v.comentarios||1)-1)}});
+            await nuvemComLote(v.id,sc.id);
             card.remove();aviso("Comentário excluído");
           }catch(e){aviso("Não deu certo agora")}
         };
@@ -2353,7 +2369,13 @@ async function nuvemAvisos(){
 /* ===== BLOQUEIO NA CONTA E PAINEL DE DENÚNCIAS ===== */
 async function nuvemBloqueios(){
   if(!NUVEM_ATIVA||!pref.uid)return;
-  try{await FS.updateDocument({reference:"users/"+pref.uid,data:{bloqueados:pref.bloqUid||{}}})}catch(e){}
+  const base="users/"+pref.uid+"/bloqueios",m=pref.bloqUid||{};
+  try{
+    const r=await FS.getCollection({reference:base});
+    for(const d of (r.snapshots||[]))if(!m[d.id])await FS.deleteDocument({reference:base+"/"+d.id});
+    for(const k of Object.keys(m))await FS.setDocument({reference:base+"/"+k,data:{nome:String(m[k]||"")}});
+    await FS.updateDocument({reference:"users/"+pref.uid,data:{bloqueados:{}}});
+  }catch(e){}
 }
 function tocarVideo(url,titulo){
   const p=camada("#000"),x=el("button","btn s","✕ Fechar"),vd=document.createElement("video");vd.poster=typeof POSTER_MARCA==="string"?POSTER_MARCA:"";
@@ -2386,7 +2408,7 @@ async function abrirDenuncias(){
       const br2=el("button","btn p mini",g.cid?"Remover comentário":"Remover vídeo");
       br2.onclick=async()=>{
         try{
-          if(g.cid){await FS.deleteDocument({reference:"videos/"+g.videoId+"/comentarios/"+g.cid});await FS.updateDocument({reference:"videos/"+g.videoId,data:{comentarios:Math.max(0,(v.comentarios||1)-1)}})}
+          if(g.cid){await nuvemComLote(g.videoId,g.cid)}
           else await FS.updateDocument({reference:"videos/"+g.videoId,data:{status:"recusado",motivo:"Removido após denúncia: não atende às regras da comunidade."}});
           await fim("Removido ✅");
         }catch(e){aviso("Não deu certo agora")}
@@ -2455,6 +2477,8 @@ async function nuvemExcluirConta(){
   await apagar("seguidores",igual("seguido",uid));
   try{await FS.deleteDocument({reference:"carteira/"+uid})}catch(e){}
   try{await FS.deleteDocument({reference:"dados/"+uid})}catch(e){}
+  try{const r=await FS.getCollection({reference:"users/"+uid+"/bloqueios"});for(const d of (r.snapshots||[]))await FS.deleteDocument({reference:"users/"+uid+"/bloqueios/"+d.id})}catch(e){}
+  try{await FS.deleteDocument({reference:"fcm/"+uid})}catch(e){}
   try{await FS.deleteDocument({reference:"users/"+uid})}catch(e){}
 }
 const TITULOS=["Iniciante","Explorador","Criador","Estrela","Lenda"];
