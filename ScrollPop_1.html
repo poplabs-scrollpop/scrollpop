@@ -2490,9 +2490,21 @@ function ganhar(xp,msg){
   aviso(msg+" +"+xp+" XP");recado("🎯",msg+" +"+xp+" XP");salvarPref();
 }
 function atuContador(v,aria,n){const c=document.querySelector('#feed .card[data-vid="'+v.id+'"] .ac[aria-label="'+aria+'"]');if(c){const t=c.querySelector("span:last-child");if(t&&!t.classList.contains("b"))t.textContent=fmtN(n)}}
-function nuvemContar(v,campo,val){if(NUVEM_ATIVA&&v.nuvemId&&pref.uid&&v.status!=="privado")FS.updateDocument({reference:"videos/"+v.nuvemId,data:{[campo]:val}}).catch(()=>{})}
-function contaCompart(v){if(!v)return;v.comp=(v.comp||0)+1;atuContador(v,"Compartilhar",v.comp);try{salvarVideo(v)}catch(e){}nuvemContar(v,"compartilhamentos",v.comp)}
-function contaSalvo(v,on){if(!v)return;v.salv=Math.max(0,(v.salv||0)+(on?1:-1));atuContador(v,"Salvar",v.salv);try{salvarVideo(v)}catch(e){}nuvemContar(v,"salvamentos",v.salv)}
+async function nuvemContar(v,campo,on){
+  if(!NUVEM_ATIVA||!v.nuvemId||!pref.uid||v.status==="privado")return;
+  const vr="videos/"+v.nuvemId,ref=vr+(campo==="salvamentos"?"/salvos/":"/compart/")+pref.uid;
+  for(let t=0;t<2;t++){
+    try{
+      const d=await nuvemVideo(v.nuvemId);if(d.status!=="aprovado")return;
+      const m=await FS.getDocument({reference:ref});
+      if(!!(m&&m.snapshot&&m.snapshot.data)===on)return;
+      const n=d[campo]||0;
+      await FS.writeBatch({operations:[on?{type:"set",reference:ref,data:{criado:Date.now()}}:{type:"delete",reference:ref},{type:"update",reference:vr,data:{[campo]:on?n+1:Math.max(0,n-1)}}]});return;
+    }catch(e){}
+  }
+}
+function contaCompart(v){if(!v)return;v.comp=(v.comp||0)+1;atuContador(v,"Compartilhar",v.comp);try{salvarVideo(v)}catch(e){}nuvemContar(v,"compartilhamentos",true)}
+function contaSalvo(v,on){if(!v)return;v.salv=Math.max(0,(v.salv||0)+(on?1:-1));atuContador(v,"Salvar",v.salv);try{salvarVideo(v)}catch(e){}nuvemContar(v,"salvamentos",!!on)}
 function missao(k,id){
   if(!pref.conta)return;
   const m=estadoM(),a=m.v[k]=m.v[k]||[];
