@@ -3969,8 +3969,8 @@ nav,[data-tema=escuro] nav{background:var(--branco);backdrop-filter:none;-webkit
     fo.append(bl);
 
     /* modo offline: fecha o menu e abre a tela dos vídeos salvos */
-    fo.append(btn("opcBtn opcOff",'<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg><span>Modo offline<small>Baixar vídeos para ver sem internet</small></span><i aria-hidden="true">›</i>',function(){
-      fechar();var b=document.getElementById("offBt");if(b)b.click();
+    fo.append(btn("opcBtn opcOff",'<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg><span>Baixar para ver offline<small>Salva somente este vídeo no app</small></span><i aria-hidden="true">›</i>',function(){
+      fechar();if(window.spBaixarUm)window.spBaixarUm(v);
     }));
 
     /* bloquear criador */
@@ -5657,8 +5657,8 @@ document.addEventListener("click",e=>{
     if(document.querySelector(".offCx"))return;
     document.querySelectorAll("video").forEach(v=>v.pause());
     const cx=novo("div","","offCx"),topo=novo("div","","offTopo"),lista=novo("div","","offLista"),info=novo("div","");
-    const sair=novo("button","✕ Fechar"),baixar=novo("button","⬇ Baixar vídeos"),limpar=novo("button","Apagar");
-    info.style.cssText="width:100%";topo.append(sair,baixar,limpar,info);cx.append(topo,lista);document.body.append(cx);
+    const sair=novo("button","✕ Fechar"),limpar=novo("button","Apagar");
+    info.style.cssText="width:100%";topo.append(sair,limpar,info);cx.append(topo,lista);document.body.append(cx);
     const urls=[],olho=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
       if(e.intersectionRatio>=.6){if(!v.src){v.src=URL.createObjectURL(v.blob);urls.push(v.src)}v.play().catch(()=>{})}
       else{v.pause();if(!e.isIntersecting&&v.src){URL.revokeObjectURL(v.src);v.removeAttribute("src");v.load()}}}),{threshold:[0,.6]});
@@ -5666,34 +5666,35 @@ document.addEventListener("click",e=>{
     async function mostrar(){
       soltar();lista.replaceChildren();
       const itens=await banco("readonly",s=>s.getAll());
-      info.textContent=itens.length?itens.length+" vídeo(s) salvos":"Nenhum vídeo salvo. Com internet, abra o Início, deixe alguns vídeos carregarem e toque em Baixar.";
+      info.textContent=itens.length?itens.length+" vídeo(s) salvos":"Nenhum vídeo salvo. Com internet, abra os três pontinhos de um vídeo e toque em Baixar para ver offline.";
       itens.forEach(i=>{const d=novo("div","","offItem"),v=novo("video");v.blob=i.blob;
         v.loop=true;v.playsInline=true;v.onclick=()=>v.paused?v.play():v.pause();
         d.append(v,novo("span",i.titulo));lista.append(d);olho.observe(v)});
     }
     sair.onclick=()=>{soltar();cx.remove()};
     limpar.onclick=async()=>{await banco("readwrite",s=>s.clear());mostrar()};
-    baixar.onclick=async()=>{
-      if(!navigator.onLine){info.textContent="Você está sem internet.";return}
-      const fontes=[...new Set([...document.querySelectorAll("#feed video")].filter(v=>{const x=videos.find(y=>String(y.id)===v.closest(".card")?.dataset.vid);return !spBloq(x,"semBaixar")}).map(v=>v.currentSrc||v.getAttribute("src")||"").filter(u=>/^https:/.test(u)))].slice(0,MAX);
-      if(!fontes.length){info.textContent="Abra o Início primeiro para carregar os vídeos.";return}
-      baixar.disabled=true;let n=0,erros=0;
-      const salvos=new Set(await banco("readonly",s=>s.getAllKeys()));
-      for(const url of fontes){
-        info.textContent="Baixando "+(++n)+" de "+fontes.length+"…";
-        if(salvos.has(url))continue;
-        try{
-          const r=await fetch(url);if(!r.ok)throw 0;
-          const card=[...document.querySelectorAll("#feed video")].find(v=>(v.currentSrc||v.getAttribute("src"))===url)?.closest(".card");
-          const blob=await r.blob();
-          await banco("readwrite",s=>s.put({url,blob,titulo:card?.querySelector(".autor")?.firstElementChild?.textContent||""}));
-        }catch(e){erros++;if(e&&e.name==="QuotaExceededError")break}
-      }
-      baixar.disabled=false;await mostrar();
-      if(erros)info.textContent+=" · "+erros+" não puderam ser baixados";
-    };
     mostrar().catch(()=>{info.textContent="Este aparelho não permitiu salvar vídeos."});
   }
+  let baixando=false;
+  window.spBaixarUm=async v=>{
+    if(!v)return;
+    if(spBloq(v,"semBaixar"))return aviso("O criador não permite baixar este vídeo");
+    if(baixando)return aviso("Espere o vídeo anterior terminar de baixar");
+    const card=[...document.querySelectorAll("#feed .card")].find(c=>c.dataset.vid===String(v.id)),el=card&&card.querySelector("video");
+    const url=(el&&(el.currentSrc||el.getAttribute("src")))||v.src||"";
+    if(!v.blob&&!/^(https|blob):/.test(url))return aviso("Este vídeo não pode ser baixado");
+    const chave=/^https:/.test(url)?url:"local:"+v.id;
+    baixando=true;
+    try{
+      if((await banco("readonly",s=>s.getAllKeys())).includes(chave))return aviso("Este vídeo já está salvo");
+      if((await banco("readonly",s=>s.count()))>=MAX)return aviso("Limite de vídeos offline atingido");
+      let blob=v.blob;
+      if(!blob){aviso("Baixando o vídeo…");const r=await fetch(url);if(!r.ok)throw 0;blob=await r.blob()}
+      await banco("readwrite",s=>s.put({url:chave,blob,titulo:v.titulo||""}));
+      aviso("Vídeo salvo. Veja em Vídeos off-line");
+    }catch(e){aviso(e&&e.name==="QuotaExceededError"?"Sem espaço no aparelho":"Não consegui baixar. Confira a internet.")}
+    finally{baixando=false}
+  };
   function botao(){
     const p=document.getElementById("perfil");
     if(!p||document.getElementById("offBt"))return;
