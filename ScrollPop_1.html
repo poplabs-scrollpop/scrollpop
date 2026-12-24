@@ -936,6 +936,11 @@ function animar(cv,tema){
 }
 
 /* Reproduz só o vídeo visível */
+function spRetomar(m){
+  m.load();
+  const c=m.closest(".card");if(!c||!c.parentElement)return;
+  if(Math.abs(c.getBoundingClientRect().top-c.parentElement.getBoundingClientRect().top)<c.clientHeight/2)m.play().catch(()=>{});
+}
 function spCarregar(v){
   if(v.dataset.capa){const pu=v.dataset.capa,im=new Image();delete v.dataset.capa;im.onload=()=>{v.poster=pu};im.src=pu}
   if(v.dataset.guardado){v.preload="metadata";v.src=v.dataset.guardado;delete v.dataset.guardado}
@@ -1059,7 +1064,7 @@ function criarCartao(v){
   const card=el("article","card");
   const media=el("div","media");
   let m;
-  if(v.src){m=el("video");m.poster=POSTER_MARCA;{const pu=posterDe(v.src);if(pu!==POSTER_MARCA)m.dataset.capa=pu}m.dataset.guardado=v.src;m.loop=true;m.muted=true;m.playsInline=true;m.preload="none";m.setAttribute("playsinline","");m.onerror=()=>aviso("Este vídeo não pôde ser carregado")}
+  if(v.src){m=el("video");m.poster=POSTER_MARCA;{const pu=posterDe(v.src);if(pu!==POSTER_MARCA)m.dataset.capa=pu}m.dataset.guardado=v.src;m.loop=true;m.muted=true;m.playsInline=true;m.preload="none";m.setAttribute("playsinline","");m.onerror=()=>{const u=m.getAttribute("src");if(!u)return;m.spTentou=(m.spTentou||0)+1;if(m.spTentou>3)return aviso("Este vídeo não pôde ser carregado. Toque para tentar de novo.");setTimeout(()=>{if(m.getAttribute("src")===u)spRetomar(m)},1500*m.spTentou)};m.onloadeddata=()=>{m.spTentou=0}}
   else{m=el("canvas");animar(m,v.tema)}
   media.append(m);media.append(marcaDagua(v,"mA"),marcaDagua(v,"mB"));card.dataset.vid=v.id;
   const info=el("div","info");
@@ -1094,7 +1099,7 @@ function criarCartao(v){
       const agora=Date.now();
       if(agora-ult<300){clearTimeout(tmr);ult=0;coracao(media,e);curtir(true);return}
       ult=agora;
-      tmr=setTimeout(()=>{if(m.paused)m.play().catch(()=>{});else{m.pause();marcaPausa(media,m)}},300);
+      tmr=setTimeout(()=>{if(m.error){m.spTentou=0;spRetomar(m)}else if(m.paused)m.play().catch(()=>{});else{m.pause();marcaPausa(media,m)}},300);
     };
   }
   media.append(info,ac);
@@ -2153,7 +2158,7 @@ function stAbrir(uid){
   };
   mostrar();
 }
-const hdV=u=>String(u||"").replace(/q_auto(?::good)?,w_1080,c_limit/,"q_auto,w_720,c_limit"),hdF=u=>String(u||"").replace("c_fill,w_200,h_200,q_auto","c_fill,w_400,h_400,q_auto:good");
+const hdV=u=>String(u||"").replace("q_auto,w_720,c_limit","q_auto:good,w_1080,c_limit"),hdF=u=>String(u||"").replace("c_fill,w_200,h_200,q_auto","c_fill,w_400,h_400,q_auto:good");
 function vCloud(s,meu){const d=s.data||{};return {id:"c"+s.id,nuvemId:s.id,nuvem:true,autor:meu?"eu":(d.autorNome||"Criador"),autorUid:d.autorUid,autorFoto:hdF(d.autorFoto),autorUser:d.autorUsuario||"",titulo:d.titulo||"Sem título",cat:d.cat,curt:d.curtidas||0,comp:d.compartilhamentos||0,salv:d.salvamentos||0,curtiu:false,desafio:d.desafio||"",cena:d.cena,coms:Array(d.comentarios||0).fill(null),src:hdV(d.url),criado:d.criado||0,status:d.status||"aprovado",motivo:d.motivo||"",tema:0}}
 async function nuvemConsulta(filtros,ordem,limite){
   const o={reference:"videos",compositeFilter:{type:"and",queryConstraints:filtros}},qc=[];
@@ -4222,7 +4227,7 @@ nav,[data-tema=escuro] nav{background:var(--branco);backdrop-filter:none;-webkit
   if(!t0||t0>Date.now()){t0=Date.now();try{localStorage.setItem(KEY,String(t0))}catch(e){}}
   function aplicar(){
     var d=Date.now()-t0;
-    f.dataset.mc=String(Math.floor(d/TROCA)%2);      /* troca de canto a cada 5 segundos */
+    {const mc=String(Math.floor(d/TROCA)%2);if(f.dataset.mc!==mc)f.dataset.mc=mc}      /* troca de canto a cada 5 segundos */
     f.classList.toggle("mfade",d%CICLO>=VISIVEL||d%TROCA>=TROCA-500);
   }
   aplicar();
@@ -5949,11 +5954,12 @@ html body .conv .cvA[data-k][style] svg,html body .conv .cvA[data-k][style] svg 
 })();
 </script>
 <script id="spGostoJs">
+const spSorte=new Map();let spMudou=false;
 /* ===== FEED POR GOSTO: aprende com curtidas, comentários, compartilhamentos, salvos e tempo assistido ===== */
 function spG(){const g=pref.gosto=pref.gosto||{};g.cat=g.cat||{};g.autor=g.autor||{};g.vistos=g.vistos||{};return g}
 function spChaveAutor(v){return String(v.autorUid||v.autor||"")}
 function spSinal(v,pontos){
-  if(!v)return;const g=spG(),lim=n=>Math.max(-20,Math.min(40,n));
+  if(!v)return;if(Math.abs(pontos)>=4)spMudou=true;const g=spG(),lim=n=>Math.max(-20,Math.min(40,n));
   /* gostos antigos perdem força aos poucos, para o feed acompanhar o momento da pessoa */
   for(const k in g.cat)g.cat[k]*=.98;
   for(const k in g.autor)g.autor[k]*=.98;
@@ -5969,7 +5975,7 @@ function spNota(v){
     +(escolhidos.includes(catDe(v))?4:0)
     +Math.log10(1+(v.curt||0)+(v.coms||[]).length*2+(v.comp||0)*3)
     -Math.min(3,g.vistos[v.id]||0)*5      /* já visto vai para o fim */
-    +Math.random()*2;
+    +(spSorte.get(v.id)??spSorte.set(v.id,Math.random()*2).get(v.id));
 }
 function spOrdenar(lista){
   const fila=lista.map(v=>({v,n:spNota(v)})).sort((a,b)=>b.n-a.n).map(x=>x.v),saida=[];
@@ -5984,6 +5990,13 @@ function spOrdenar(lista){
   return saida;
 }
 const spAchar=id=>videos.find(v=>String(v.id)===String(id));
+/* quando o feed atualiza sozinho, a pessoa continua no vídeo que estava vendo */
+{const f=montarFeed;let chave="";montarFeed=function(){
+  const feed=$("#feed"),agora=aba+"|"+busca;let id=null;
+  if(agora===chave&&feed.scrollTop>0){const t=feed.getBoundingClientRect().top;const c=[...feed.children].find(c=>Math.abs(c.getBoundingClientRect().top-t)<c.clientHeight/2);id=c&&c.dataset.vid}
+  chave=agora;const r=f.apply(this,arguments);
+  if(id){const c=[...feed.children].find(c=>c.dataset.vid===id);if(c)c.scrollIntoView({behavior:"instant",block:"start"})}
+  return r}}
 
 /* curtir, comentar, compartilhar e salvar */
 {const f=nuvemCurtir;nuvemCurtir=function(v){spSinal(v,v.curtiu?4:-4);return f.apply(this,arguments)}}
@@ -5999,10 +6012,11 @@ const spAchar=id=>videos.find(v=>String(v.id)===String(id));
 /* tempo assistido: ficar vendo conta a favor, passar rápido conta contra */
 let spAtual=null,spTempo=0,spDur=0;
 function spReordenar(card){
-  if(aba!=="pv"||busca)return;
+  if(!spMudou||aba!=="pv"||busca)return;
   const f=$("#feed"),prox=card&&card.nextElementSibling;if(!prox)return;
-  const resto=[];for(let c=prox.nextElementSibling;c;c=c.nextElementSibling)if(c.dataset.vid&&spAchar(c.dataset.vid))resto.push(c);
+  const resto=[];for(let c=prox.nextElementSibling;c;c=c.nextElementSibling){const m=c.querySelector("video");if(c.dataset.vid&&spAchar(c.dataset.vid)&&!(m&&m.getAttribute("src")))resto.push(c)}
   if(resto.length<2)return;
+  spMudou=false;
   const por=new Map(resto.map(c=>[spAchar(c.dataset.vid),c]));
   spOrdenar([...por.keys()]).forEach(v=>f.append(por.get(v)));
 }
@@ -6026,7 +6040,6 @@ setInterval(()=>{
   const m=card.querySelector("video");
   if(m){spDur=m.duration||0;if(!m.paused)spTempo+=.5}else spTempo+=.5;
 },500);
-montarFeed();
 </script>
 <style>/* o contador de curtidas não fica por cima do selo Aguardando */#grade .tile:has(.badge:not(.aprovado)) .lkb{display:none}</style>
 </body>
