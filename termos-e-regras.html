@@ -20,7 +20,11 @@ h2{font-size:18px;margin:0 0 8px;color:var(--azul)}
 p,li{font-size:15px}
 ul{padding-left:20px;margin:6px 0}
 a{color:var(--azul)}
+:root[data-tema=claro]{--fundo:#fff;--cartao:#f8f8f8;--texto:#161823;--suave:#57585f;--azul:#3F6FC4}
+:root[data-tema=escuro]{--fundo:#000;--cartao:#14151b;--texto:#eceef2;--suave:#a6a9b6;--azul:#8FB0F0;color-scheme:dark}
 </style>
+<script>(function(){var t=new URLSearchParams(location.search).get("tema");if(!t)return;document.documentElement.setAttribute("data-tema",t);addEventListener("DOMContentLoaded",function(){document.querySelectorAll('a[href$=".html"]').forEach(function(a){a.href+="?tema="+t})})})();</script>
+
 </head>
 <body>
 <main>
@@ -43,5 +47,25 @@ a{color:var(--azul)}
 <section><h2>6. Brilhos e anúncios</h2><p>Brilhos são benefícios dentro do app e não têm valor em dinheiro: não podem ser comprados, vendidos nem trocados por dinheiro. O app exibe anúncios, e alguns são opcionais em troca de Brilhos. Não use cliques ou visualizações falsas.</p></section>
 <section><h2>7. Mudanças e contato</h2><p>Podemos atualizar estes termos; a data no topo mostra a última versão. Dúvidas, denúncias ou pedidos: <a href="mailto:scrollpopsuporte@gmail.com">scrollpopsuporte@gmail.com</a>.</p></section>
 </main>
+<script>
+(function(){
+  var noApp=parent!==window,ind=document.querySelector(".indice"),bt=null,dentro=false;
+  function avisar(m){if(noApp)parent.postMessage(m,"*")}
+  function marcar(v){if(v===dentro)return;dentro=v;if(bt)bt.hidden=!v;avisar({sp:"secao",v:v})}
+  function voltar(){scrollTo(0,ind?ind.offsetTop:0);marcar(false)}
+  if(ind){
+    bt=document.createElement("button");bt.type="button";bt.textContent="← Voltar ao índice";bt.hidden=true;
+    bt.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:16px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#3f6fc4;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap";
+    bt.onclick=voltar;document.body.append(bt);
+    addEventListener("scroll",function(){marcar(scrollY>ind.offsetTop+ind.offsetHeight-120)},{passive:true});
+  }
+  document.addEventListener("click",function(e){
+    var a=e.target.closest("a");if(!a)return;var h=a.getAttribute("href")||"";
+    if(h.charAt(0)==="#"){e.preventDefault();var s=document.getElementById(h.slice(1));if(s){s.scrollIntoView();marcar(true)}}
+    else if(noApp&&a.protocol.indexOf("http")===0){e.preventDefault();avisar({sp:"abrir",u:a.href.split("?")[0]})}
+  });
+  addEventListener("message",function(e){if(e.data&&e.data.sp==="voltar")voltar()});
+})();
+</script>
 </body>
 </html>

@@ -1250,12 +1250,21 @@ const URL_TERMOS="https://poplabs-scrollpop.github.io/scrollpop/termos-e-regras.
 const URL_EXCLUSAO="https://poplabs-scrollpop.github.io/scrollpop/excluir-conta.html";
 function paginaNoApp(u,titulo){
   if(!navigator.onLine){aviso("Conecte-se à internet para abrir esta página");return}
-  if(document.getElementById("spPag"))return;
+    var esc=document.documentElement.dataset.tema==="escuro",fundo=esc?"#000":"#fff",letra=esc?"#eceef2":"#161823",borda=esc?"#23242c":"#e3e3e4";
   var c=document.createElement("div");c.id="spPag";
-  c.style.cssText="position:fixed;inset:0;z-index:100000;background:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)";
-  c.innerHTML='<div style="display:flex;align-items:center;height:52px;border-bottom:1px solid #e3e3e4;color:#161823"><button type="button" aria-label="Voltar" style="width:52px;height:52px;border:0;background:none;color:#161823;font-size:24px">←</button><b style="flex:1;text-align:center;margin-right:52px;font:700 16px system-ui,sans-serif">'+titulo+'</b></div><iframe title="'+titulo+'" style="flex:1;border:0;width:100%;background:#fff"></iframe>';
-  c.querySelector("button").onclick=function(){c.remove()};
-  c.querySelector("iframe").src=u;document.body.append(c)}
+  c.style.cssText="position:fixed;inset:0;z-index:100000;background:"+fundo+";display:flex;flex-direction:column;padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))";
+  c.innerHTML='<div style="display:flex;align-items:center;height:52px;border-bottom:1px solid '+borda+';color:'+letra+'"><button type="button" aria-label="Voltar" style="width:52px;height:52px;border:0;background:none;color:inherit;font-size:24px">←</button><b style="flex:1;text-align:center;margin-right:52px;font:700 16px system-ui,sans-serif">'+titulo+'</b></div><iframe title="'+titulo+'" style="flex:1;min-height:0;border:0;width:100%;background:'+fundo+'"></iframe>';
+  var q=c.querySelector("iframe"),dentro=false;
+  function ouvir(e){
+    if(e.source!==q.contentWindow||!e.data)return;
+    if(e.data.sp==="secao")dentro=e.data.v;
+    if(e.data.sp==="abrir"){var x=String(e.data.u);if(x===URL_PRIVACIDADE||x===URL_TERMOS||/^https:/.test(x))abrirLink(x)}
+  }
+  addEventListener("message",ouvir);
+  c.querySelector("button").onclick=function(){
+    if(dentro){dentro=false;q.contentWindow.postMessage({sp:"voltar"},"*");return}
+    removeEventListener("message",ouvir);c.remove()};
+  c.querySelector("iframe").src=u+"?tema="+(esc?"escuro":"claro");document.body.append(c)}
 function abrirLink(u){if(!u||u.indexOf("SEU-")>-1){aviso("Link ainda não configurado");return}
   if(u===URL_PRIVACIDADE){paginaNoApp(u,"Privacidade | ScrollPop");return}
   if(u===URL_TERMOS){paginaNoApp(u,"Termos | ScrollPop");return}
@@ -3727,6 +3736,13 @@ $("#vEnviar").addEventListener("click",function(){
 .tcX{position:absolute;top:calc(var(--safe-area-inset-top, env(safe-area-inset-top,0px)) + 14px);left:14px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;padding:10px 18px;border-radius:999px}
 .imgOv{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
 .imgOv img{max-width:100%;max-height:74%;border-radius:18px}.imgOv p{color:#fff;text-align:center;margin:0}
+.cvOv{background:#000;justify-content:flex-start;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 8px) 20px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.cvTopo{display:flex;align-items:center;width:100%;color:#fff;text-align:center}.cvTopo b{flex:1;margin-right:44px;font-size:17px}
+.cvX{width:44px;height:44px;background:none;border:0;color:#fff;font-size:20px}
+.cvOv img{flex:1;min-height:0;max-height:none;object-fit:contain;width:100%;border-radius:0}
+.cvAcoes{width:100%;max-width:440px;display:grid;gap:10px}.cvPar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cvAcoes button{height:48px;border:0;border-radius:10px;font:600 15px system-ui,sans-serif}
+.cvP{background:#fff;color:#101117}.cvS{background:#22242e;color:#fff}.cvAcoes button:active{opacity:.7}
 /* --- Live --- */
 #liveV{overflow-y:auto;padding:8px 16px 24px}
 .lvCard{position:relative;display:flex;align-items:flex-end;height:150px;border-radius:22px;margin:10px 0;padding:14px;color:#fff;overflow:hidden;width:100%;text-align:left}
@@ -3812,20 +3828,25 @@ function cartaoPerfil(){
   return new Promise(function(ok){
     function desenhar(img){
       var W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");
-      var gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,"#6C9BE8");gr.addColorStop(1,"#B7A4F2");g.fillStyle=gr;g.fillRect(0,0,W,H);
-      g.fillStyle="rgba(255,255,255,.14)";[[180,200,260],[930,1160,300]].forEach(function(a){g.beginPath();g.arc(a[0],a[1],a[2],0,7);g.fill()});
-      g.fillStyle="#fff";g.beginPath();g.roundRect(90,330,900,720,64);g.fill();
-      g.save();g.beginPath();g.arc(540,330,140,0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(540,330,126,0,7);g.clip();
-      if(img)g.drawImage(img,414,204,252,252);else{g.fillStyle=cor(eu.nome);g.fillRect(414,204,252,252);g.fillStyle="#fff";g.font="bold 120px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText((eu.nome||"?")[0].toUpperCase(),540,336)}
-      g.restore();g.textAlign="center";g.textBaseline="alphabetic";
-      g.fillStyle="#232842";g.font="bold 64px sans-serif";g.fillText(eu.nome,540,540);
-      g.fillStyle="#7A8099";g.font="38px sans-serif";g.fillText(eu.user,540,596);
-      g.fillStyle="#232842";g.font="34px sans-serif";quebrar(g,eu.bio||"",540,666,760,46,3);
-      g.fillStyle="#F1EEFC";g.beginPath();g.roundRect(240,860,600,150,40);g.fill();
-      g.fillStyle="#7A8099";g.font="30px sans-serif";g.fillText("Código de convite",540,910);
-      g.fillStyle="#3F6FC4";g.font="bold 58px sans-serif";g.fillText(codigoConvite(),540,980);
-      g.fillStyle="#fff";g.font="bold 64px sans-serif";g.fillText("ScrollPop",540,1176);
-      g.font="34px sans-serif";g.fillText("Seu dia, em pequenos vídeos",540,1232);
+      function caixa(x,y,w,h,r,cor1){g.fillStyle=cor1;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+      function linha(t,y,tam,peso,cor1){g.fillStyle=cor1;do{g.font=peso+" "+tam+"px system-ui,sans-serif";tam-=2}while(g.measureText(t).width>880&&tam>24);g.fillText(t,540,y)}
+      caixa(0,0,W,H,0,"#101117");
+      g.textAlign="center";g.textBaseline="alphabetic";
+      linha("ScrollPop",130,48,"800","#fff");
+      var anel=g.createLinearGradient(380,230,700,550);anel.addColorStop(0,"#27D3E8");anel.addColorStop(1,"#8B6CF0");
+      g.fillStyle=anel;g.beginPath();g.arc(540,390,170,0,7);g.fill();
+      g.fillStyle="#101117";g.beginPath();g.arc(540,390,160,0,7);g.fill();
+      g.save();g.beginPath();g.arc(540,390,148,0,7);g.clip();
+      if(img){var m=Math.min(img.width,img.height);g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,392,242,296,296)}
+      else{caixa(392,242,296,296,0,cor(eu.nome));g.textBaseline="middle";linha((eu.nome||"?")[0].toUpperCase(),398,130,"700","#fff");g.textBaseline="alphabetic"}
+      g.restore();
+      linha(eu.nome,660,62,"700","#fff");
+      linha(eu.user,718,36,"400","#9A9DAB");
+      g.fillStyle="#D6D8E0";g.font="34px system-ui,sans-serif";quebrar(g,eu.bio||"",540,800,800,48,2);
+      caixa(120,920,840,220,32,"#1C1E27");
+      linha("Código de convite",990,32,"400","#9A9DAB");
+      linha(codigoConvite(),1086,76,"800","#fff");
+      linha("Use este código ao criar sua conta",1250,32,"400","#9A9DAB");
       try{c.toBlob(function(b){ok(b)},"image/png")}catch(e){if(img)desenhar(null);else ok(null)}
     }
     var f=pref.foto||pref.fotoUrl;if(!f)return desenhar(null);
@@ -3836,9 +3857,28 @@ async function compartilharCartao(){
   aviso("Criando cartão…");var b=await cartaoPerfil();if(!b){aviso("Não deu para criar o cartão");return}
   var file=new File([b],"scrollpop-perfil.png",{type:"image/png"});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:"Me segue no ScrollPop! Código: "+codigoConvite()});return}}catch(e){if(e&&e.name==="AbortError")return}
-  var url=URL.createObjectURL(b),ov=el("div","imgOv"),im=el("img");im.src=url;im.alt="Cartão do perfil";
-  var t=el("p","","Segure na imagem para salvar ou compartilhar."),x=el("button","btn p","Fechar");x.onclick=function(){ov.remove();URL.revokeObjectURL(url)};
-  ov.append(im,t,x);document.body.append(ov);
+  var url=URL.createObjectURL(b),ov=el("div","imgOv cvOv"),im=el("img");im.src=url;im.alt="Cartão do perfil";
+  var fechar=function(){ov.remove();URL.revokeObjectURL(url)};
+  var topo=el("div","cvTopo"),x=el("button","cvX","✕");x.setAttribute("aria-label","Fechar");x.onclick=fechar;topo.append(x,el("b","","Meu cartão"));
+  var env=el("button","cvP","Compartilhar convite");env.onclick=conviteTexto;
+  var sal=el("button","cvS","Salvar imagem");sal.onclick=function(){salvarCartao(b,url)};
+  var cop=el("button","cvS","Copiar código");cop.onclick=async function(){try{await navigator.clipboard.writeText(codigoConvite());aviso("Código copiado")}catch(e){aviso("Não deu para copiar")}};
+  var par=el("div","cvPar");par.append(sal,cop);
+  var acoes=el("div","cvAcoes");acoes.append(env,par);
+  ov.append(topo,im,acoes);document.body.append(ov);
+}
+async function salvarCartao(b,url){
+  var M=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Media;
+  if(M){
+    try{
+      var dados=await new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=no;r.readAsDataURL(b)});
+      var achar=async function(){return (await M.getAlbums()).albums.find(function(a){return a.name==="ScrollPop"})};
+      var al=await achar();if(!al){await M.createAlbum({name:"ScrollPop"});al=await achar()}
+      await M.savePhoto({path:dados,albumIdentifier:al.identifier});aviso("Imagem salva na galeria ✅");
+    }catch(e){aviso("Não deu para salvar. Confira a permissão.")}
+    return;
+  }
+  var l=document.createElement("a");l.href=url;l.download="scrollpop-perfil.png";document.body.append(l);l.click();l.remove();
 }
 $("#pCompart").onclick=async function(){
   var r=await dialogo({t:"Compartilhar perfil",p:"Convide seus amigos com o seu código.",botoes:[["Cancelar",0],["Enviar convite",2],["Cartão com imagem",1,"p"]]});
@@ -6170,10 +6210,10 @@ html #dmTela .dmB:has(input[type=range]) .dmHora{clear:both;margin-top:0}
 <script>
 /* botão voltar do celular: fecha primeiro a foto, a tela offline ou as informações do chat */
 window.spFecharTopo=()=>{
-  const e=document.getElementById("spPag")||document.getElementById("spFoto")||document.getElementById("dmTema")||document.querySelector(".offCx")||document.getElementById("dmInfo");
+  const e=[...document.querySelectorAll("#spPag")].pop()||document.getElementById("spFoto")||document.getElementById("dmTema")||document.querySelector(".offCx")||document.getElementById("dmInfo");
   if(!e||(e.id!=="spFoto"&&document.querySelector("#dlg.on")))return false;
   const sair=e.classList.contains("offCx")&&e.querySelector(".offTopo button");
-  if(sair)sair.click();else e.remove();
+  if(e.id==="spPag")e.querySelector("button").click();else if(sair)sair.click();else e.remove();
   return true;
 };
 addEventListener("popstate",()=>window.spFecharTopo());

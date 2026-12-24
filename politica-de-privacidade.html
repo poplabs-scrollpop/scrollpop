@@ -19,7 +19,15 @@ h2{font-size:20px;line-height:1.3;margin:0 0 10px}
 ul{padding-left:20px}li{margin:6px 0}
 a{color:#3f6fc4;overflow-wrap:anywhere}
 main{padding-bottom:48px}
+html[data-tema=escuro]{color-scheme:dark}
+html[data-tema=escuro] body{background:#000;color:#eceef2}
+html[data-tema=escuro] .indice{background:#14151b}
+html[data-tema=escuro] .indice li,html[data-tema=escuro] .data{color:#a6a9b6}
+html[data-tema=escuro] a{color:#8fb0f0}
+html[data-tema=escuro] .indice a{color:inherit}
 </style>
+<script>(function(){var t=new URLSearchParams(location.search).get("tema");if(!t)return;document.documentElement.setAttribute("data-tema",t);addEventListener("DOMContentLoaded",function(){document.querySelectorAll('a[href$=".html"]').forEach(function(a){a.href+="?tema="+t})})})();</script>
+
 </head>
 <body>
 <main>
@@ -110,5 +118,25 @@ main{padding-bottom:48px}
 <p>Esta política pode ser atualizada. Quando isso acontecer, a data no topo da página será alterada e, se a mudança for importante, avisaremos dentro do app.</p>
 </section>
 </main>
+<script>
+(function(){
+  var noApp=parent!==window,ind=document.querySelector(".indice"),bt=null,dentro=false;
+  function avisar(m){if(noApp)parent.postMessage(m,"*")}
+  function marcar(v){if(v===dentro)return;dentro=v;if(bt)bt.hidden=!v;avisar({sp:"secao",v:v})}
+  function voltar(){scrollTo(0,ind?ind.offsetTop:0);marcar(false)}
+  if(ind){
+    bt=document.createElement("button");bt.type="button";bt.textContent="← Voltar ao índice";bt.hidden=true;
+    bt.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:16px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#3f6fc4;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap";
+    bt.onclick=voltar;document.body.append(bt);
+    addEventListener("scroll",function(){marcar(scrollY>ind.offsetTop+ind.offsetHeight-120)},{passive:true});
+  }
+  document.addEventListener("click",function(e){
+    var a=e.target.closest("a");if(!a)return;var h=a.getAttribute("href")||"";
+    if(h.charAt(0)==="#"){e.preventDefault();var s=document.getElementById(h.slice(1));if(s){s.scrollIntoView();marcar(true)}}
+    else if(noApp&&a.protocol.indexOf("http")===0){e.preventDefault();avisar({sp:"abrir",u:a.href.split("?")[0]})}
+  });
+  addEventListener("message",function(e){if(e.data&&e.data.sp==="voltar")voltar()});
+})();
+</script>
 </body>
 </html>
