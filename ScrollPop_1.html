@@ -2686,7 +2686,7 @@ function criarAnuncio(n){
 function montarFeed(){
   obs.disconnect();
   const f=$("#feed");f.innerHTML="";
-  const vis=videos.filter(v=>!pref.ocultos.includes(v.id)&&!pref.bloq.includes(v.autor)&&!(pref.bloqUid||{})[v.autorUid]&&(!v.status||v.status==="aprovado")&&passaFiltro(v)&&livre(v));
+  const vis=videos.filter(v=>!pref.ocultos.includes(v.id)&&!pref.bloq.includes(v.autor)&&!(pref.bloqUid||{})[v.autorUid]&&!(pref.silen||{})[v.autorUid]&&(!v.status||v.status==="aprovado")&&passaFiltro(v)&&livre(v));
   if(!vis.length){const d=el("div","vazio",aba==="seg"?"Você ainda não segue ninguém. Toque em + Seguir nos vídeos.":aba==="nov"?"Ainda não há novelas por aqui. Ao enviar um vídeo, escolha a categoria Novela.":aba==="com"?"A comunidade ainda está quieta. Ao enviar um vídeo, escolha a categoria Comunidade.":aba==="cid"?"Ainda não há vídeos de "+pref.cidade+". Poste com #"+semAcento(pref.cidade)+" no título.":busca?"Nada encontrado para essa busca.":"Nenhum vídeo por aqui. Toque no + para enviar o primeiro.");d.style.padding="80px 30px";f.append(d);return}
   if(aba==="pv"&&!busca&&(pref.interesses||[]).length){const m=pref.interesses.map(catNova);vis.sort((a,b)=>(m.includes(catDe(b))?1:0)-(m.includes(catDe(a))?1:0));}
   vis.forEach((v,i)=>{const c=criarCartao(v);f.append(c);obs.observe(c);});
@@ -3736,13 +3736,13 @@ $("#vEnviar").addEventListener("click",function(){
 .tcX{position:absolute;top:calc(var(--safe-area-inset-top, env(safe-area-inset-top,0px)) + 14px);left:14px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;padding:10px 18px;border-radius:999px}
 .imgOv{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
 .imgOv img{max-width:100%;max-height:74%;border-radius:18px}.imgOv p{color:#fff;text-align:center;margin:0}
-.cvOv{background:#000;justify-content:flex-start;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 8px) 20px calc(env(safe-area-inset-bottom,0px) + 16px)}
-.cvTopo{display:flex;align-items:center;width:100%;color:#fff;text-align:center}.cvTopo b{flex:1;margin-right:44px;font-size:17px}
-.cvX{width:44px;height:44px;background:none;border:0;color:#fff;font-size:20px}
-.cvOv img{flex:1;min-height:0;max-height:none;object-fit:contain;width:100%;border-radius:0}
-.cvAcoes{width:100%;max-width:440px;display:grid;gap:10px}.cvPar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cvAcoes button{height:48px;border:0;border-radius:10px;font:600 15px system-ui,sans-serif}
-.cvP{background:#fff;color:#101117}.cvS{background:#22242e;color:#fff}.cvAcoes button:active{opacity:.7}
+.qrcvtOv{background:#000;justify-content:flex-start;gap:16px;padding:calc(env(safe-area-inset-top,0px) + 8px) 20px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.qrcvtTopo{display:flex;align-items:center;width:100%;color:#fff;text-align:center}.qrcvtTopo b{flex:1;margin-right:44px;font-size:17px}
+.qrcvtX{width:44px;height:44px;background:none;border:0;color:#fff;font-size:20px}
+.qrcvtOv img{flex:1;min-height:0;max-height:none;object-fit:contain;width:100%;border-radius:0}
+.qrcvtAcoes{width:100%;max-width:440px;display:grid;gap:10px}.qrcvtPar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qrcvtAcoes button{height:48px;border:0;border-radius:10px;font:600 15px system-ui,sans-serif}
+.qrcvtP{background:#fff;color:#101117}.qrcvtS{background:#22242e;color:#fff}.qrcvtAcoes button:active{opacity:.7}
 /* --- Live --- */
 #liveV{overflow-y:auto;padding:8px 16px 24px}
 .lvCard{position:relative;display:flex;align-items:flex-end;height:150px;border-radius:22px;margin:10px 0;padding:14px;color:#fff;overflow:hidden;width:100%;text-align:left}
@@ -3857,14 +3857,14 @@ async function compartilharCartao(){
   aviso("Criando cartão…");var b=await cartaoPerfil();if(!b){aviso("Não deu para criar o cartão");return}
   var file=new File([b],"scrollpop-perfil.png",{type:"image/png"});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:"Me segue no ScrollPop! Código: "+codigoConvite()});return}}catch(e){if(e&&e.name==="AbortError")return}
-  var url=URL.createObjectURL(b),ov=el("div","imgOv cvOv"),im=el("img");im.src=url;im.alt="Cartão do perfil";
+  var url=URL.createObjectURL(b),ov=el("div","imgOv qrcvtOv"),im=el("img");im.src=url;im.alt="Cartão do perfil";
   var fechar=function(){ov.remove();URL.revokeObjectURL(url)};
-  var topo=el("div","cvTopo"),x=el("button","cvX","✕");x.setAttribute("aria-label","Fechar");x.onclick=fechar;topo.append(x,el("b","","Meu cartão"));
-  var env=el("button","cvP","Compartilhar convite");env.onclick=conviteTexto;
-  var sal=el("button","cvS","Salvar imagem");sal.onclick=function(){salvarCartao(b,url)};
-  var cop=el("button","cvS","Copiar código");cop.onclick=async function(){try{await navigator.clipboard.writeText(codigoConvite());aviso("Código copiado")}catch(e){aviso("Não deu para copiar")}};
-  var par=el("div","cvPar");par.append(sal,cop);
-  var acoes=el("div","cvAcoes");acoes.append(env,par);
+  var topo=el("div","qrcvtTopo"),x=el("button","qrcvtX","✕");x.setAttribute("aria-label","Fechar");x.onclick=fechar;topo.append(x,el("b","","Meu cartão"));
+  var env=el("button","qrcvtP","Compartilhar convite");env.onclick=conviteTexto;
+  var sal=el("button","qrcvtS","Salvar imagem");sal.onclick=function(){salvarCartao(b,url)};
+  var cop=el("button","qrcvtS","Copiar código");cop.onclick=async function(){try{await navigator.clipboard.writeText(codigoConvite());aviso("Código copiado")}catch(e){aviso("Não deu para copiar")}};
+  var par=el("div","qrcvtPar");par.append(sal,cop);
+  var acoes=el("div","qrcvtAcoes");acoes.append(env,par);
   ov.append(topo,im,acoes);document.body.append(ov);
 }
 async function salvarCartao(b,url){
@@ -5247,7 +5247,7 @@ function perfilDe(uid,nome){
   nuvemConsulta([igual("autorUid",uid),igual("status","aprovado")],null,60).then(l=>{vs=l.map(x=>x.data||{}).sort((a,b)=>(b.criado||0)-(a.criado||0));q("pfCt").textContent=vs.reduce((n,v)=>n+(v.curtidas||0),0);grade()}).catch(()=>{g.textContent="Não foi possível carregar os vídeos."});
 }
 function fechar(){if(!atual)return false;if(grav){grav.cancelado=true;grav.stop()}clearInterval(timer);atual=null;const t=document.getElementById("dmTela");if(t)t.remove();lista();return true}
-window.dmFechar=()=>{if(fecharSel())return true;const p=document.getElementById("dmPerf");if(p){p.remove();return true}if(fechar())return true;const t=document.getElementById("dmSeg");if(t){t.remove();return true}return false};
+window.dmFechar=()=>{const sp=document.getElementById("spMenu")||document.getElementById("spAtiv");if(sp){sp.remove();return true}if(fecharSel())return true;const p=document.getElementById("dmPerf");if(p){p.remove();return true}if(fechar())return true;const t=document.getElementById("dmSeg");if(t){t.remove();return true}return false};
 async function painel(tipo){
   if(await precisaConta("Para ver sua atividade, crie uma conta."))return;
   if(!ok()){aviso("Disponível no app instalado, com sua conta");return}
@@ -5318,7 +5318,58 @@ async function seguidores(aba0){
       contar();pinta();b.disabled=false;if(aba==="sig")mostrar()};
     return b;
   };
-  const linhaP=p=>{const r=el("div","sgRow");r.append(linha(p.uid,p.nome,p.user?"@"+p.user:"Toque para conversar"),botao(p));return r};
+  const menuP=(p,ancora,seguirBt)=>{
+    const veu=el("div","");veu.id="spMenu";veu.style.cssText="position:fixed;inset:0;z-index:100000";
+    veu.onclick=()=>veu.remove();
+    const escuro=document.documentElement.dataset.tema==="escuro",cx=el("div","");
+    const y=Math.min(ancora.getBoundingClientRect().bottom,innerHeight-230);
+    cx.style.cssText="position:absolute;right:14px;top:"+y+"px;min-width:250px;border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.45);background:"+(escuro?"#23252e":"#fff")+";color:"+(escuro?"#fff":"#161823");
+    const item=(txt,f,cor1)=>{const x=el("button","",txt);x.type="button";x.style.cssText="display:block;width:100%;padding:15px 18px;border:0;background:none;text-align:left;font-size:15px;color:"+(cor1||"inherit");x.onclick=e=>{e.stopPropagation();veu.remove();f()};cx.append(x)};
+    const mudos=pref.silen||(pref.silen={});
+    item("Ver atividade compartilhada",()=>atividade(p));
+    item(mudos[p.uid]?"Reativar vídeos":"Silenciar",()=>{
+      const era=mudos[p.uid];if(era)delete mudos[p.uid];else mudos[p.uid]=1;salvarPref();try{montarFeed()}catch(_){}
+      aviso(era?"Os vídeos de "+p.nome+" voltaram ao seu feed":"Você não verá mais os vídeos de "+p.nome+" no feed")});
+    item("Deixar de seguir",()=>seguirBt.onclick({stopPropagation(){}}),"#f4606c");
+    veu.append(cx);document.body.append(veu);
+  };
+  const atividade=async p=>{
+    const escuro=document.documentElement.dataset.tema==="escuro",v=el("div","");v.id="spAtiv";
+    v.style.cssText="position:fixed;inset:0;z-index:100000;overflow-y:auto;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 16px 60px;background:"+(escuro?"#000":"#fff")+";color:"+(escuro?"#fff":"#161823");
+    const volta=el("button","","‹ Voltar");volta.type="button";volta.style.cssText="border:0;background:none;color:inherit;font-size:17px;padding:12px 0";volta.onclick=()=>v.remove();
+    const corpo=el("div","","Carregando…");v.append(volta,el("h3","","Compartilhado com "+p.nome),corpo);document.body.append(v);
+    try{
+      const l=dados(await FS.getCollection({reference:"conversas/"+idDe(p.uid)+"/msgs",queryConstraints:[{type:"orderBy",fieldPath:"criado",directionStr:"desc"},{type:"limit",limit:200}]}));
+      const itens=l.filter(x=>x.tipo!=="apagada"&&!(pref.dmOcultas||[]).includes(x.id)&&/https?:\/\//.test(x.texto||""));
+      corpo.textContent=itens.length?"":"Vocês ainda não compartilharam fotos, áudios ou links.";
+      itens.forEach(x=>{
+        const u=x.texto.match(/https?:\/\/\S+/)[0],d=el("div","");d.style.cssText="margin:0 0 14px";
+        d.append(el("small","",(x.de===pref.uid?"Você":p.nome)+" · "+new Date(x.criado).toLocaleDateString("pt-BR")));
+        if(x.tipo==="img"){const im=el("img","");im.src=u;im.alt="Foto";im.style.cssText="display:block;max-width:100%;border-radius:12px";d.append(im)}
+        else if(x.tipo==="audio"){const au=el("audio","");au.controls=true;au.src=u;au.style.cssText="display:block;width:100%";d.append(au)}
+        else{const a=el("button","",x.texto);a.type="button";a.style.cssText="display:block;border:0;background:none;padding:4px 0;color:#6c9be8;text-align:left;overflow-wrap:anywhere";a.onclick=()=>abrirLink(u);d.append(a)}
+        corpo.append(d)});
+    }catch(e){corpo.textContent="Vocês ainda não têm conversa, ou não foi possível carregar."}
+  };
+  const linhaP=p=>{const r=el("div","sgRow");r.append(linha(p.uid,p.nome,p.user?"@"+p.user.replace(/^@+/,""):"Toque para conversar"),botao(p));
+    if(aba!=="sig"){
+      const lista=pref.sgOcultos||(pref.sgOcultos=[]),chave=aba+":"+p.uid;
+      if(lista.includes(chave))r.style.display="none";
+      const x=el("button","","✕");x.type="button";x.setAttribute("aria-label","Remover "+p.nome+" desta lista");
+      x.style.cssText="flex:none;width:36px;height:40px;border:0;background:none;color:inherit;opacity:.7;font-size:16px";
+      x.onclick=e=>{e.stopPropagation();if(!lista.includes(chave))lista.push(chave);salvarPref();r.remove()};
+      r.append(x);
+    }else{
+      const s=r.querySelector(".sgBtn"),m=el("button","sgBtn on","Mensagem"),mais=el("button","","⋮");m.type=mais.type="button";
+      s.remove();
+      m.onclick=e=>{e.stopPropagation();t.remove();abrir(p.uid,p.nome)};
+      mais.setAttribute("aria-label","Mais opções de "+p.nome);
+      mais.style.cssText="flex:none;width:36px;height:40px;border:0;background:none;color:inherit;font-size:22px";
+      mais.onclick=e=>{e.stopPropagation();menuP(p,mais,s)};
+      m.style.flex="none";r.style.gap="8px";r.firstElementChild.style.minWidth="0";r.firstElementChild.style.flex="1";
+      r.append(m,mais);
+    }
+    return r};
   const achar=async q=>{
     const m=new Map(),k=q.replace(/^@/,"").toLowerCase();
     videos.forEach(v=>{if(v.autorUid&&v.autorUid!==pref.uid&&!bloq().includes(v.autorUid))m.set(v.autorUid,{uid:v.autorUid,nome:v.autorNome||v.autor,user:""})});
