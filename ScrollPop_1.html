@@ -1181,7 +1181,7 @@ function misVis(){
   $("#misSemana").style.display=misTab==="semana"?"":"none";
   $("#misCal").style.display=misTab==="cal"?"":"none";
 }
-const CATS=["Comédia", "Viagem", "Música", "Motivação e orientação", "Dança", "Entretenimento", "Atividades ao ar livre", "Truques para o cotidiano", "Artes", "Fitness e saúde", "Casa e jardim", "Beleza e estilo", "Notícias", "Comidas e bebidas", "Família", "Estranhamente satisfatório", "Esportes", "Jogos", "Animais", "Ciência e educação", "Vida cotidiana", "Carros e veículos", "DIY", "Anime e quadrinhos"];const CAT_ANTIGA={"Relax":"Estranhamente satisfatório","Arte":"Artes","Pets":"Animais","Dia a dia":"Vida cotidiana","Bem-estar":"Fitness e saúde","Humor":"Comédia"};const catNova=c=>CAT_ANTIGA[c]||c;
+const CATS=["Comédia", "Tristes e emocionantes", "Viagem", "Música", "Motivação e orientação", "Dança", "Entretenimento", "Atividades ao ar livre", "Truques para o cotidiano", "Artes", "Fitness e saúde", "Casa e jardim", "Beleza e estilo", "Notícias", "Comidas e bebidas", "Família", "Estranhamente satisfatório", "Esportes", "Jogos", "Animais", "Ciência e educação", "Vida cotidiana", "Carros e veículos", "DIY", "Anime e quadrinhos"];const CAT_ANTIGA={"Relax":"Estranhamente satisfatório","Arte":"Artes","Pets":"Animais","Dia a dia":"Vida cotidiana","Bem-estar":"Fitness e saúde","Humor":"Comédia"};const catNova=c=>CAT_ANTIGA[c]||c;
 const CATV={1:"Relax",2:"Relax",3:"Arte",4:"Dia a dia",5:"Bem-estar",6:"Arte",7:"Pets",8:"Dia a dia",9:"Pets"};
 let catSel="Todas";
 function catDe(v){return catNova(v.cat||CATV[v.id]||"Vida cotidiana")}
@@ -2688,7 +2688,7 @@ function montarFeed(){
   const f=$("#feed");f.innerHTML="";
   const vis=videos.filter(v=>!pref.ocultos.includes(v.id)&&!pref.bloq.includes(v.autor)&&!(pref.bloqUid||{})[v.autorUid]&&!(pref.silen||{})[v.autorUid]&&(!v.status||v.status==="aprovado")&&passaFiltro(v)&&livre(v));
   if(!vis.length){const d=el("div","vazio",aba==="seg"?"Você ainda não segue ninguém. Toque em + Seguir nos vídeos.":aba==="nov"?"Ainda não há novelas por aqui. Ao enviar um vídeo, escolha a categoria Novela.":aba==="com"?"A comunidade ainda está quieta. Ao enviar um vídeo, escolha a categoria Comunidade.":aba==="cid"?"Ainda não há vídeos de "+pref.cidade+". Poste com #"+semAcento(pref.cidade)+" no título.":busca?"Nada encontrado para essa busca.":"Nenhum vídeo por aqui. Toque no + para enviar o primeiro.");d.style.padding="80px 30px";f.append(d);return}
-  if(aba==="pv"&&!busca&&(pref.interesses||[]).length){const m=pref.interesses.map(catNova);vis.sort((a,b)=>(m.includes(catDe(b))?1:0)-(m.includes(catDe(a))?1:0));}
+  if(aba==="pv"&&!busca)vis.splice(0,vis.length,...spOrdenar(vis));
   vis.forEach((v,i)=>{const c=criarCartao(v);f.append(c);obs.observe(c);});
 }
 
@@ -2780,6 +2780,7 @@ function montarPerfil(){
     const st=v.status||"aprovado";
     t.append(el("span","badge "+st,{aguardando:"Aguardando",aprovado:"Aprovado",recusado:"Recusado",privado:"🔒 Privado"}[st]));
     if(st==="recusado")t.onclick=e=>{if(e.target===x)return;dialogo({t:"Vídeo não publicado",p:v.motivo||"Ele não atende às regras da comunidade.",botoes:[["Entendi",1,"p"]]})};
+    else t.onclick=e=>{if(e.target===x)return;if(v.src)tocarVideo(v.src,v.titulo);else aviso("Vídeo indisponível")};
     g.append(t);
   });
 }
@@ -5942,6 +5943,87 @@ html body .conv .cvA[data-k][style] svg,html body .conv .cvA[data-k][style] svg 
   olhar();
 })();
 </script>
+<script id="spGostoJs">
+/* ===== FEED POR GOSTO: aprende com curtidas, comentários, compartilhamentos, salvos e tempo assistido ===== */
+function spG(){const g=pref.gosto=pref.gosto||{};g.cat=g.cat||{};g.autor=g.autor||{};g.vistos=g.vistos||{};return g}
+function spChaveAutor(v){return String(v.autorUid||v.autor||"")}
+function spSinal(v,pontos){
+  if(!v)return;const g=spG(),lim=n=>Math.max(-20,Math.min(40,n));
+  /* gostos antigos perdem força aos poucos, para o feed acompanhar o momento da pessoa */
+  for(const k in g.cat)g.cat[k]*=.98;
+  for(const k in g.autor)g.autor[k]*=.98;
+  const c=catDe(v),a=spChaveAutor(v);
+  g.cat[c]=lim((g.cat[c]||0)+pontos);
+  if(a&&v.autor!=="eu")g.autor[a]=lim((g.autor[a]||0)+pontos*.5);
+  salvarPref();
+}
+function spNota(v){
+  const g=spG(),escolhidos=(pref.interesses||[]).map(catNova);
+  return (g.cat[catDe(v)]||0)
+    +(g.autor[spChaveAutor(v)]||0)*.5
+    +(escolhidos.includes(catDe(v))?4:0)
+    +Math.log10(1+(v.curt||0)+(v.coms||[]).length*2+(v.comp||0)*3)
+    -Math.min(3,g.vistos[v.id]||0)*5      /* já visto vai para o fim */
+    +Math.random()*2;
+}
+function spOrdenar(lista){
+  const fila=lista.map(v=>({v,n:spNota(v)})).sort((a,b)=>b.n-a.n).map(x=>x.v),saida=[];
+  while(fila.length){
+    let i=0;
+    const ult=saida.slice(-3),repetida=ult.length===3&&ult.every(x=>catDe(x)===catDe(ult[0]))?catDe(ult[0]):null;
+    if(saida.length%5===4){ /* a cada 5, um assunto diferente para descobrir novos gostos */
+      const recentes=saida.slice(-4).map(catDe);i=fila.findIndex(x=>!recentes.includes(catDe(x)));
+    }else if(repetida)i=fila.findIndex(x=>catDe(x)!==repetida);
+    saida.push(fila.splice(i<0?0:i,1)[0]);
+  }
+  return saida;
+}
+const spAchar=id=>videos.find(v=>String(v.id)===String(id));
+
+/* curtir, comentar, compartilhar e salvar */
+{const f=nuvemCurtir;nuvemCurtir=function(v){spSinal(v,v.curtiu?4:-4);return f.apply(this,arguments)}}
+{const f=nuvemComentar;nuvemComentar=function(v){spSinal(v,5);return f.apply(this,arguments)}}
+{const f=contaCompart;contaCompart=function(v){spSinal(v,6);return f.apply(this,arguments)}}
+{const f=contaSalvo;contaSalvo=function(v,on){spSinal(v,on?5:-5);return f.apply(this,arguments)}}
+/* vídeo ocultado = a pessoa não quer ver esse tipo */
+{let antes=new Set(pref.ocultos||[]);const f=salvarPref;let dentro=false;
+ salvarPref=function(){
+   if(!dentro){dentro=true;(pref.ocultos||[]).forEach(id=>{if(!antes.has(id))spSinal(spAchar(id),-6)});antes=new Set(pref.ocultos||[]);dentro=false}
+   return f.apply(this,arguments)}}
+
+/* tempo assistido: ficar vendo conta a favor, passar rápido conta contra */
+let spAtual=null,spTempo=0,spDur=0;
+function spReordenar(card){
+  if(aba!=="pv"||busca)return;
+  const f=$("#feed"),prox=card&&card.nextElementSibling;if(!prox)return;
+  const resto=[];for(let c=prox.nextElementSibling;c;c=c.nextElementSibling)if(c.dataset.vid&&spAchar(c.dataset.vid))resto.push(c);
+  if(resto.length<2)return;
+  const por=new Map(resto.map(c=>[spAchar(c.dataset.vid),c]));
+  spOrdenar([...por.keys()]).forEach(v=>f.append(por.get(v)));
+}
+setInterval(()=>{
+  const f=$("#feed");if(!f||document.hidden||!f.offsetParent)return;
+  const topo=f.getBoundingClientRect().top;
+  const card=[...f.querySelectorAll(".card[data-vid]")].find(c=>Math.abs(c.getBoundingClientRect().top-topo)<c.clientHeight/2);
+  if(!card)return;
+  if(card!==spAtual){
+    const velho=spAtual&&spAtual.isConnected&&spAchar(spAtual.dataset.vid);
+    if(velho){
+      const g=spG();g.vistos[velho.id]=(g.vistos[velho.id]||0)+1;
+      const chaves=Object.keys(g.vistos);if(chaves.length>300)delete g.vistos[chaves[0]];
+      if(spTempo<2)spSinal(velho,-1);
+      else if(spTempo>=Math.min(15,spDur*.7||15))spSinal(velho,2);
+      else salvarPref();
+      spReordenar(card);
+    }
+    spAtual=card;spTempo=0;spDur=0;return;
+  }
+  const m=card.querySelector("video");
+  if(m){spDur=m.duration||0;if(!m.paused)spTempo+=.5}else spTempo+=.5;
+},500);
+montarFeed();
+</script>
+<style>/* o contador de curtidas não fica por cima do selo Aguardando */#grade .tile:has(.badge:not(.aprovado)) .lkb{display:none}</style>
 </body>
 </html>
 
