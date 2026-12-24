@@ -960,6 +960,8 @@ function spBarraBusca(media,m,pr,bar){
   a.addEventListener("pointerup",fim);a.addEventListener("pointercancel",fim);
   ["click","touchstart","touchmove","touchend"].forEach(n=>a.addEventListener(n,e=>e.stopPropagation(),{passive:true}));
 }
+/* celular com pouca memória (até 2 GB) */
+const spFraco=()=>(navigator.deviceMemory||8)<=2;
 function spRedeFraca(){
   const c=navigator.connection;
   return !!c&&(c.saveData||/2g|3g/.test(c.effectiveType||"")||(c.downlink>0&&c.downlink<2));
@@ -971,12 +973,12 @@ function spAdiantar(card){
     const f=card.parentElement;if(!f)return;
     if(Math.abs(card.getBoundingClientRect().top-f.getBoundingClientRect().top)>card.clientHeight/2)return;
     let n=card.nextElementSibling,falta=1;
-    while(n&&falta){const v=n.querySelector("video");if(v){spCarregar(v);v.preload="auto";falta--}n=n.nextElementSibling}
+    while(n&&falta){const v=n.querySelector("video");if(v){spCarregar(v);v.preload=spFraco()?"metadata":"auto";falta--}n=n.nextElementSibling}
   };
   if(!m.paused&&m.readyState>=3)ir();else m.addEventListener("playing",ir,{once:true});
 }
 function spFluido(u){
-  return String(u||"").replace(/(res\.cloudinary\.com\/[^\/]+\/video\/upload\/)(q_auto:good,w_1080,c_limit\/|(?=v\d+\/))/,"$1f_mp4,vc_h264,"+(spRedeFraca()?"q_auto:eco,w_480":"q_auto:good,w_720")+",c_limit/");
+  return String(u||"").replace(/(res\.cloudinary\.com\/[^\/]+\/video\/upload\/)(q_auto:good,w_1080,c_limit\/|(?=v\d+\/))/,"$1f_mp4,vc_h264,"+(spRedeFraca()||spFraco()?"q_auto:eco,w_480":"q_auto:good,w_720")+",c_limit/");
 }
 function spCarregar(v){
   if(v.dataset.capa){const pu=v.dataset.capa,im=new Image();delete v.dataset.capa;im.onload=()=>{v.poster=pu};im.src=pu}
@@ -1240,7 +1242,7 @@ function capaCld(u,t){u=String(u||"");if(!/res\.cloudinary\.com/.test(u))return 
   return j.replace("/video/upload/","/video/upload/"+t+"/")}
 var _fCapa=[],_nCapa=0;
 function capaDoVideo(x,src){if(!src)return;_fCapa.push([x,src]);_proxCapa()}
-function _proxCapa(){while(_nCapa<2&&_fCapa.length){var it=_fCapa.shift();_nCapa++;_umaCapa(it[0],it[1],function(){_nCapa--;_proxCapa()})}}
+function _proxCapa(){while(_nCapa<(spFraco()?1:2)&&_fCapa.length){var it=_fCapa.shift();_nCapa++;_umaCapa(it[0],it[1],function(){_nCapa--;_proxCapa()})}}
 function _umaCapa(x,src,fim){var t=document.createElement("video"),ok=false,fechou=false;
   function fecha(){if(fechou)return;fechou=true;try{t.removeAttribute("src");t.load()}catch(e){}fim()}
   try{t.muted=true;t.preload="auto";t.crossOrigin="anonymous";t.setAttribute("playsinline","");
@@ -1249,7 +1251,8 @@ function _umaCapa(x,src,fim){var t=document.createElement("video"),ok=false,fech
     t.onerror=fecha;setTimeout(fecha,9000);t.src=src}catch(e){fecha()}}
 function miniatura(v){var x=el("video"),src=v.src||"";x.muted=true;x.preload="metadata";x.setAttribute("playsinline","");
   var pu=capaCld(src,"so_0,w_540,h_720,c_fill,q_auto:good");
-  if(pu){var im=new Image();im.onload=function(){x.poster=pu};im.src=pu}else{capaDoVideo(x,src)}
+  if(pu){var im=new Image();im.onload=function(){x.poster=pu};im.onerror=function(){x.src=src+"#t=0.5"};im.src=pu;return x}
+  capaDoVideo(x,src);
   x.src=src+"#t=0.5";return x}
 function montarDesc(){
   const ch=$("#chips");ch.innerHTML="";
@@ -1691,9 +1694,8 @@ function voltarTela(){if(window.spFecharTopo&&window.spFecharTopo())return true;
   if($("#folha").classList.contains("on")){fechar();return}
   if(pilha.length){ir(pilha.pop(),true);return}
   if(atualV!=="inicio"){ir("inicio",true);return}
-  const agora=Date.now();
-  if(agora-ultVoltar<2000){try{window.Capacitor.Plugins.App.exitApp()}catch(e){}return}
-  ultVoltar=agora;aviso("Toque novamente para sair");
+  /* só sai se a pessoa confirmar, para não fechar sem querer */
+  dialogo({t:"Sair do ScrollPop?",p:"Você quer mesmo fechar o aplicativo?",botoes:[["Continuar no app",0,"p"],["Sair",1]]}).then(q=>{if(q.val){try{window.Capacitor.Plugins.App.exitApp()}catch(e){}}});
 }
 function erroAmigavel(){const t=Date.now();if(t-ultErro>5000){ultErro=t;aviso("Ops! Algo deu errado. Tente de novo.")}}
 const TEMAS={oceano:["Oceano","#6C9BE8","#B7A4F2"],aurora:["Aurora","#7F6BE8","#F29BD1"],sol:["Pôr do sol","#F0714B","#FFC26B"],menta:["Menta","#25A787","#7FB8F5"],framboesa:["Framboesa","#E04F85","#FF9FB7"]};
@@ -2744,7 +2746,11 @@ function criarAnuncio(n){
 }
 function montarFeed(){
   obs.disconnect();
-  const f=$("#feed");f.innerHTML="";
+  const f=$("#feed");
+  /* libera a memória dos vídeos antigos (evita o app fechar sozinho) */
+  f.querySelectorAll("video").forEach(v=>{v.pause();if(v.getAttribute("src")){v.removeAttribute("src");v.load()}});
+  f.querySelectorAll("canvas").forEach(c=>{if(c.parar)c.parar()});
+  f.innerHTML="";
   const vis=videos.filter(v=>!pref.ocultos.includes(v.id)&&!pref.bloq.includes(v.autor)&&!(pref.bloqUid||{})[v.autorUid]&&!(pref.silen||{})[v.autorUid]&&(!v.status||v.status==="aprovado")&&passaFiltro(v)&&livre(v));
   if(!vis.length){const d=el("div","vazio",aba==="seg"?"Você ainda não segue ninguém. Toque em + Seguir nos vídeos.":aba==="nov"?"Ainda não há novelas por aqui. Ao enviar um vídeo, escolha a categoria Novela.":aba==="com"?"A comunidade ainda está quieta. Ao enviar um vídeo, escolha a categoria Comunidade.":aba==="cid"?"Ainda não há vídeos de "+pref.cidade+". Poste com #"+semAcento(pref.cidade)+" no título.":busca?"Nada encontrado para essa busca.":"Nenhum vídeo por aqui. Toque no + para enviar o primeiro.");d.style.padding="80px 30px";f.append(d);return}
   if(aba==="pv"&&!busca)vis.splice(0,vis.length,...spOrdenar(vis));
@@ -5399,7 +5405,7 @@ async function seguidores(aba0){
       const k=pref.seg.indexOf(p.nome);if(on){if(k>=0)pref.seg.splice(k,1)}else{if(k<0)pref.seg.push(p.nome);try{missao("seguir",p.nome)}catch(_){}}
       salvarPref();try{atuSeg()}catch(_){}
       if(on)dad.sig=dad.sig.filter(x=>x.uid!==p.uid);else if(!dad.sig.some(x=>x.uid===p.uid))dad.sig.push(p);
-      contar();pinta();b.disabled=false;if(aba==="sig")mostrar()};
+      contar();pinta();b.disabled=false;if(aba==="sig"||(aba==="achar"&&!campo.value.trim()))mostrar()};
     return b;
   };
   const menuP=(p,ancora,seguirBt)=>{
@@ -5465,6 +5471,7 @@ async function seguidores(aba0){
     }
     let l=[...m.values()];
     if(k)l=l.filter(p=>(p.nome+" "+p.user).toLowerCase().includes(k));
+    else l=l.filter(p=>!seguindo.has(p.uid));
     return l.sort((a,b)=>(seguindo.has(a.uid)?1:0)-(seguindo.has(b.uid)?1:0));
   };
   async function mostrar(){
