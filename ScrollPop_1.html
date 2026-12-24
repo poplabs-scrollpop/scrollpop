@@ -936,9 +936,14 @@ function animar(cv,tema){
 }
 
 /* Reproduz só o vídeo visível */
+function spCarregar(v){
+  if(v.dataset.capa){const pu=v.dataset.capa,im=new Image();delete v.dataset.capa;im.onload=()=>{v.poster=pu};im.src=pu}
+  if(v.dataset.guardado){v.preload="metadata";v.src=v.dataset.guardado;delete v.dataset.guardado}
+}
 const obs=new IntersectionObserver(es=>{
   es.forEach(e=>{
     const m=e.target.querySelector("video,canvas");if(!m)return;
+    if(e.isIntersecting)spCarregar(m);
     if(e.isIntersecting&&e.target.dataset.vid)setTimeout(()=>{const t=e.target.getBoundingClientRect().top;if(t>-60&&t<220){missao("assistir",e.target.dataset.vid);addHist(e.target.dataset.vid);convite(e.target.dataset.vid);adsVisto(e.target.dataset.vid)}},2000);
     if(e.isIntersecting){adsAoTrocar();if(m.play){m.preload="auto";const nx=e.target.nextElementSibling,nv=nx&&nx.querySelector("video");if(nv)nv.preload="auto"}if(m.play)m.muted=!som;if(m.play&&opc().auto===false)return;m.play?m.play().catch(()=>aviso("Toque no vídeo para iniciar")):m.iniciar()}
     else{m.pause?m.pause():m.parar()}
@@ -1054,7 +1059,7 @@ function criarCartao(v){
   const card=el("article","card");
   const media=el("div","media");
   let m;
-  if(v.src){m=el("video");m.poster=POSTER_MARCA;{const pu=posterDe(v.src);if(pu!==POSTER_MARCA){const im=new Image();im.onload=()=>{m.poster=pu};im.src=pu}}m.src=v.src;m.loop=true;m.muted=true;m.playsInline=true;m.preload="metadata";m.setAttribute("playsinline","");m.onerror=()=>aviso("Este vídeo não pôde ser carregado")}
+  if(v.src){m=el("video");m.poster=POSTER_MARCA;{const pu=posterDe(v.src);if(pu!==POSTER_MARCA)m.dataset.capa=pu}m.dataset.guardado=v.src;m.loop=true;m.muted=true;m.playsInline=true;m.preload="none";m.setAttribute("playsinline","");m.onerror=()=>aviso("Este vídeo não pôde ser carregado")}
   else{m=el("canvas");animar(m,v.tema)}
   media.append(m);media.append(marcaDagua(v,"mA"),marcaDagua(v,"mB"));card.dataset.vid=v.id;
   const info=el("div","info");
@@ -2148,7 +2153,7 @@ function stAbrir(uid){
   };
   mostrar();
 }
-const hdV=u=>String(u||"").replace("q_auto,w_720,c_limit","q_auto:good,w_1080,c_limit"),hdF=u=>String(u||"").replace("c_fill,w_200,h_200,q_auto","c_fill,w_400,h_400,q_auto:good");
+const hdV=u=>String(u||"").replace(/q_auto(?::good)?,w_1080,c_limit/,"q_auto,w_720,c_limit"),hdF=u=>String(u||"").replace("c_fill,w_200,h_200,q_auto","c_fill,w_400,h_400,q_auto:good");
 function vCloud(s,meu){const d=s.data||{};return {id:"c"+s.id,nuvemId:s.id,nuvem:true,autor:meu?"eu":(d.autorNome||"Criador"),autorUid:d.autorUid,autorFoto:hdF(d.autorFoto),autorUser:d.autorUsuario||"",titulo:d.titulo||"Sem título",cat:d.cat,curt:d.curtidas||0,comp:d.compartilhamentos||0,salv:d.salvamentos||0,curtiu:false,desafio:d.desafio||"",cena:d.cena,coms:Array(d.comentarios||0).fill(null),src:hdV(d.url),criado:d.criado||0,status:d.status||"aprovado",motivo:d.motivo||"",tema:0}}
 async function nuvemConsulta(filtros,ordem,limite){
   const o={reference:"videos",compositeFilter:{type:"and",queryConstraints:filtros}},qc=[];
@@ -5922,7 +5927,7 @@ html body .conv .cvA[data-k][style] svg,html body .conv .cvA[data-k][style] svg 
   document.addEventListener("load",e=>{const i=e.target;if(i.tagName==="IMG"&&i.src!==VAZIO)i.classList.remove("spFalhou")},true);
 })();
 </script>
-<style id="spLeve">*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>
+<style id="spLeve">#feed>.card{content-visibility:auto}*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>
 <script id="spLeveJs">
 /* app mais leve: só mantém carregados os vídeos perto da tela */
 (()=>{
@@ -5931,12 +5936,12 @@ html body .conv .cvA[data-k][style] svg,html body .conv .cvA[data-k][style] svg 
   const perto=new IntersectionObserver(es=>es.forEach(e=>{
     const v=e.target.querySelector("video");if(!v)return;
     if(e.isIntersecting){
-      if(v.dataset.guardado){v.preload="metadata";v.src=v.dataset.guardado;delete v.dataset.guardado}
+      spCarregar(v);
     }else{
       const s=v.getAttribute("src");
       if(s){v.pause();v.dataset.guardado=s;v.removeAttribute("src");v.load()}
     }
-  }),{root:feed,rootMargin:"200% 0px"});
+  }),{root:feed,rootMargin:"100% 0px"});
   const vistos=new WeakSet();
   const olhar=()=>[...feed.children].forEach(c=>{if(!vistos.has(c)){vistos.add(c);perto.observe(c)}});
   new MutationObserver(l=>{l.forEach(m=>m.removedNodes.forEach(n=>{if(n.nodeType===1&&!n.isConnected){perto.unobserve(n);vistos.delete(n)}}));olhar()}).observe(feed,{childList:true});
