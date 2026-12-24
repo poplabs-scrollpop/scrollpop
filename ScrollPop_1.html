@@ -138,6 +138,7 @@ nav button:active{transform:scale(.92)}
 .abas button.on{background:linear-gradient(135deg,var(--azul),var(--lilas));color:#fff}
 #busca{display:none;margin-top:8px}
 #busca.on{display:block}
+#barra #busca{display:none!important}
 .seg{position:relative;margin-left:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.92);color:#3F6FC4}
 .seg.on{background:rgba(255,255,255,.25);color:#fff}
 .acoes .ac:nth-child(5){animation-delay:.32s}
@@ -2852,7 +2853,7 @@ function montarPerfil(){
 $("#editar").onclick=abrirEdicao;
 
 /* Navegação */
-function ir(nome,semPilha){if(!semPilha&&atualV!==nome)pilha.push(atualV);atualV=nome;
+function ir(nome,semPilha){if(nome!=="inicio"&&busca){busca="";$("#busca").value="";montarFeed()}if(!semPilha&&atualV!==nome)pilha.push(atualV);atualV=nome;
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===nome));
   $("#nInicio").classList.toggle("on",nome==="inicio");$("#nPerfil").classList.toggle("on",nome==="perfil");$("#nDesc").classList.toggle("on",nome==="descV");$("#nRec").classList.toggle("on",nome==="recV");
   if(nome==="perfil")montarPerfil();
@@ -2886,7 +2887,7 @@ const REGRAS_TXT=("Regras da comunidade:\n- Publique só vídeos seus ou com per
 function aplicarTema(){aplicarCor(pref.cor);document.documentElement.dataset.tema=pref.escuro?"escuro":"claro";$("#hTema").textContent=pref.escuro?"☀️":"🌙"}
 $("#hTema").onclick=()=>{pref.escuro=!pref.escuro;salvarPref();aplicarTema()};
 aplicarTema();
-function marcarAba(a){aba=a;const m={pv:"aPv",seg:"aSeg",nov:"aNov",com:"aCom",cid:"aCid"};Object.keys(m).forEach(k=>$("#"+m[k]).classList.toggle("on",k===a));rotuloCidade();montarFeed();const b=$("#"+m[a]);if(b&&b.scrollIntoView)b.scrollIntoView({inline:"center",block:"nearest"})}
+function marcarAba(a){aba=a;busca="";$("#busca").value="";const m={pv:"aPv",seg:"aSeg",nov:"aNov",com:"aCom",cid:"aCid"};Object.keys(m).forEach(k=>$("#"+m[k]).classList.toggle("on",k===a));rotuloCidade();montarFeed();const b=$("#"+m[a]);if(b&&b.scrollIntoView)b.scrollIntoView({inline:"center",block:"nearest"})}
 function rotuloCidade(){$("#aCid").textContent=pref.cidade||"Perto de você"}
 async function cidadeAtual(){
   try{
@@ -2906,7 +2907,8 @@ $("#aNov").onclick=()=>marcarAba("nov");
 $("#aCom").onclick=()=>marcarAba("com");
 $("#aCid").onclick=async()=>{if(!pref.cidade||aba==="cid"){if(!(await pedirCidade()))return}marcarAba("cid")};
 rotuloCidade();setTimeout(()=>{const b=$("#aPv");if(b&&b.scrollIntoView)b.scrollIntoView({inline:"center",block:"nearest"})},300);
-$("#hBusca").onclick=()=>{if(atualV==="descV"){const d=$("#descBusca");d.scrollIntoView({block:"center"});d.focus();return}const b=$("#busca");b.classList.toggle("on");if(b.classList.contains("on"))b.focus();else{b.value="";busca="";montarFeed()}};
+/* a busca fica só em Descobrir, nunca por cima dos vídeos */
+$("#hBusca").onclick=()=>{ir("descV");const d=$("#descBusca");d.scrollIntoView({block:"center"});d.focus()};
 $("#descBusca").oninput=e=>{window.descQ=e.target.value.trim();if(window.descQ.length>=2)missao("explorar","busca");montarDesc()};
 $("#busca").oninput=e=>{busca=e.target.value.trim();if(busca.length>=2)missao("explorar","busca");montarFeed()};
 function marcarPerfil(a){pAba=a;$("#pMeus").classList.toggle("on",a==="meus");$("#pPriv").classList.toggle("on",a==="priv");$("#pSalvos").classList.toggle("on",a==="salvos");$("#pConq").classList.toggle("on",a==="conq");montarPerfil()}
@@ -6139,6 +6141,111 @@ html body .card .prog.on i{background:#fff!important;border-radius:0}
 html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px;text-shadow:0 1px 5px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
 .spBusca .spTempo b{color:#fff;font-weight:800}
 .spBusca .spTempo span{color:rgba(255,255,255,.5);font-weight:700;margin-left:6px}</style>
+<style id="spMuralCss">
+.mrTopo{display:flex;gap:8px;align-items:center;margin-bottom:14px}.mrTopo h2{flex:1;font-size:22px}
+.mrTopo button,.mrAc button,.mrOk{border-radius:999px;padding:9px 14px;background:rgba(128,128,128,.18);font-weight:700}
+.mrTopo .p,.mrOk{background:linear-gradient(135deg,var(--azul),var(--lilas));color:#fff}
+.mrPost{background:var(--branco);color:#232842;border-radius:8px;padding:10px 10px 12px;margin:0 2px 20px;box-shadow:var(--sombra);content-visibility:auto;contain-intrinsic-size:auto 480px}
+.mrFotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:6px}.mrFotos img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:cover;scroll-snap-align:start;border-radius:4px}
+.mrPost h3{margin:10px 2px 2px;font-size:18px;overflow-wrap:anywhere}.mrPost small{color:#7A8099;margin:0 2px}
+.mrAc{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.mrAc button.on{background:var(--coral);color:#fff}
+#aviso{z-index:60!important}
+.mrComs p{margin:8px 2px 0;font-size:14px;overflow-wrap:anywhere}
+</style>
+<script id="spMural">
+/* MURAL: posts com fotos */
+(()=>{
+  const abas=document.querySelector("#barra .abas");if(!abas)return;
+  const lista=async(ref,extra)=>((await FS.getCollection(Object.assign({reference:ref},extra))).snapshots||[]);
+  const porStatus=async s=>{
+    const f={compositeFilter:{type:"and",queryConstraints:[igual("status",s)]}};
+    try{return await lista("posts",Object.assign({queryConstraints:[{type:"orderBy",fieldPath:"criado",directionStr:"desc"},{type:"limit",limit:15}]},f))}
+    catch(e){return lista("posts",Object.assign({queryConstraints:[{type:"limit",limit:15}]},f))}
+  };
+  const botao=(t,f,c)=>{const b=el("button",c||"",t);b.type="button";b.onclick=async()=>{b.disabled=true;try{await f(b)}catch(e){aviso("Não deu certo. Tente de novo.")}b.disabled=false};return b};
+
+  async function abrir(){
+    const p=camada();p.style.zIndex=29; /* abaixo do diálogo (30) */
+    const topo=el("div","mrTopo"),corpo=el("div");
+    topo.append(botao("✕",()=>p.remove()),el("h2","","Mural"),botao("+ Postar",()=>postar(),"p"));
+    p.append(topo,corpo);corpo.textContent="Carregando…";
+    try{
+      let docs=await porStatus("aprovado");
+      if(EH_ADMIN)docs=(await porStatus("aguardando")).concat(docs);
+      corpo.textContent=docs.length?"":"O Mural está vazio. Seja a primeira pessoa a postar!";
+      docs.filter(d=>!(pref.bloqUid||{})[d.data.autorUid]).forEach(d=>corpo.append(cartao(d.id,d.data)));
+    }catch(e){corpo.textContent="Não foi possível abrir o Mural. Verifique a internet."}
+  }
+
+  function cartao(id,d){
+    const c=el("article","mrPost"),fotos=el("div","mrFotos"),ac=el("div","mrAc"),coms=el("div","mrComs"),ref="posts/"+id;
+    (d.fotos||[]).forEach(u=>{const i=new Image();i.loading="lazy";i.decoding="async";i.alt=d.titulo;i.src=u;fotos.append(i)});
+    let meuPop=false,n=0;
+    const pop=botao("🎈 Pop",async b=>{
+      if(await precisaConta("Para dar um Pop você precisa de uma conta."))return;
+      const r={reference:ref+"/pops/"+pref.uid};
+      if(meuPop)await FS.deleteDocument(r);else await FS.setDocument(Object.assign({data:{criado:Date.now()}},r));
+      meuPop=!meuPop;n+=meuPop?1:-1;pintar();
+    });
+    const pintar=()=>{pop.textContent="🎈 Pop"+(n?" "+n:"");pop.classList.toggle("on",meuPop)};
+    lista(ref+"/pops",{queryConstraints:[{type:"limit",limit:500}]}).then(l=>{n=l.length;meuPop=l.some(x=>x.id===pref.uid);pintar()}).catch(()=>{});
+    const verComs=async()=>{
+      const l=(await lista(ref+"/coms",{queryConstraints:[{type:"limit",limit:50}]})).map(x=>x.data).sort((a,b)=>a.criado-b.criado);
+      coms.textContent="";l.forEach(x=>coms.append(el("p","",x.nome+": "+x.t)));
+      coms.append(botao("Escrever comentário",async()=>{
+        if(await precisaConta("Para comentar você precisa de uma conta."))return;
+        const r=await dialogo({t:"Comentar",campo:"",botoes:[["Cancelar",0],["Enviar",1,"p"]]}),t=String(r.txt||"").trim().slice(0,200);
+        if(!r.val||!t)return;
+        await FS.addDocument({reference:ref+"/coms",data:{uid:pref.uid,nome:eu.nome,t,criado:Date.now()}});await verComs();
+      },"mrOk"));
+    };
+    ac.append(pop,botao("💬 Comentar",verComs),botao("↗ Enviar",async()=>{
+      const dados={title:"ScrollPop",text:d.titulo+"\n"+(d.fotos||[])[0]};
+      if(!await compartilharNativo(dados)){await navigator.clipboard.writeText(dados.text);aviso("Link copiado")}
+    }));
+    if(EH_ADMIN&&d.status==="aguardando")ac.append(botao("✅ Aprovar",async b=>{await FS.updateDocument({reference:ref,data:{status:"aprovado"}});d.status="aprovado";b.remove();aviso("Post aprovado")}));
+    if(EH_ADMIN||d.autorUid===pref.uid)ac.append(botao("🗑",async()=>{
+      const r=await dialogo({t:"Excluir post?",botoes:[["Cancelar",0],["Excluir",1,"p"]]});
+      if(r.val){await FS.deleteDocument({reference:ref});c.remove()}
+    }));
+    else ac.append(botao("⚑",async()=>{
+      if(await precisaConta("Para denunciar você precisa de uma conta."))return;
+      await FS.addDocument({reference:"denuncias",data:{videoId:"post:"+id,uid:pref.uid,criado:Date.now()}});aviso("Denúncia enviada");
+    }));
+    c.append(fotos,el("h3","",d.titulo),el("small","",d.autorNome+(d.fotos.length>1?" · "+d.fotos.length+" fotos, arraste":"")+(d.status==="aguardando"?" · em análise":"")),ac,coms);
+    return c;
+  }
+
+  const reduzir=f=>new Promise((ok,erro)=>{
+    const im=new Image(),u=URL.createObjectURL(f);
+    im.onload=()=>{const k=Math.min(1,1080/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>b?ok(b):erro(),"image/jpeg",.82)};
+    im.onerror=()=>{URL.revokeObjectURL(u);erro()};im.src=u;
+  });
+
+  async function postar(){
+    if(await precisaConta("Para postar você precisa de uma conta."))return;
+    const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.multiple=true;
+    inp.onchange=async()=>{
+      const arqs=[...inp.files].slice(0,4);if(!arqs.length)return;
+      const r=await dialogo({t:"Título do post",p:arqs.length+" foto(s) escolhida(s)",campo:"",botoes:[["Cancelar",0],["Publicar",1,"p"]]}),titulo=String(r.txt||"").trim().slice(0,100);
+      if(!r.val)return;if(!titulo)return aviso("Escreva um título");
+      try{
+        const fotos=[];
+        for(const a of arqs){
+          aviso("Enviando foto "+(fotos.length+1)+"…");
+          const fd=new FormData();fd.append("file",await reduzir(a),"post.jpg");fd.append("upload_preset",CLD_PRESET);fd.append("tags","scrollpop,post,"+pref.uid);
+          const j=await cldEnviar("https://api.cloudinary.com/v1_1/"+CLD_CLOUD+"/image/upload",fd);fotos.push(j.secure_url);
+        }
+        await FS.addDocument({reference:"posts",data:{autorUid:pref.uid,autorNome:eu.nome,titulo,fotos,criado:Date.now(),status:"aguardando"}});
+        aviso("Enviado! Seu post está em análise");
+      }catch(e){aviso("Não foi possível publicar")}
+    };
+    inp.click();
+  }
+
+  const b=el("button","","Mural");b.type="button";b.onclick=e=>{e.stopPropagation();abrir()};abas.prepend(b);
+})();
+</script>
 </body>
 </html>
 
