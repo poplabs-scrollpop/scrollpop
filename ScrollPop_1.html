@@ -1245,9 +1245,9 @@ function montarRecVelho(){
    VIDEOS_LOCAIS: opcional. Ex.: [1,2,3] procura video1.mp4, video2.mp4 e video3.mp4 na mesma pasta do app. */
 const EMAIL_CONTATO="scrollpopsuporte@gmail.com";
 /* Troque pelos endereços reais das páginas (GitHub Pages). Enquanto tiver "SEU-" o app avisa que o link não está configurado. */
-const URL_PRIVACIDADE="https://vandersoncruzmonteiro4-ops.github.io/scrollpop/politica-de-privacidade.html";
-const URL_TERMOS="https://vandersoncruzmonteiro4-ops.github.io/scrollpop/termos-e-regras.html";
-const URL_EXCLUSAO="https://vandersoncruzmonteiro4-ops.github.io/scrollpop/excluir-conta.html";
+const URL_PRIVACIDADE="https://poplabs-scrollpop.github.io/scrollpop/politica-de-privacidade.html";
+const URL_TERMOS="https://poplabs-scrollpop.github.io/scrollpop/termos-e-regras.html";
+const URL_EXCLUSAO="https://poplabs-scrollpop.github.io/scrollpop/excluir-conta.html";
 function abrirLink(u){if(!u||u.indexOf("SEU-")>-1){aviso("Link ainda não configurado");return}
   var B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;
   if(B&&B.open){B.open({url:u}).catch(function(){try{window.open(u,"_blank")}catch(e){}});return}
@@ -3073,7 +3073,6 @@ $("#onbPular").onclick=fimOnb;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")voltarTela()});
 try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A)A.addListener("backButton",voltarTela)}catch(e){}
 window.addEventListener("error",erroAmigavel);window.addEventListener("unhandledrejection",erroAmigavel);
-window.addEventListener("offline",()=>aviso("Sem internet. Você continua usando o app offline."));
 window.addEventListener("online",()=>{aviso("Conexão de volta ✅");if(pref.conta&&pref.uid)setTimeout(nuvemIniciar,1500)});
 $("#sobre").onclick=()=>dialogo({t:"Sobre o ScrollPop",p:"Versão 1.0.0\n\nUm app para compartilhar o seu dia em pequenos vídeos, com missões e Brilhos.\n\nDúvidas ou sugestões: "+EMAIL_CONTATO+"\n\nBrilhos são benefícios dentro do app, sem valor em dinheiro.",botoes:[["Fechar",0],["Enviar feedback",1,"p"]]}).then(r=>{if(r.val)location.href="mailto:"+EMAIL_CONTATO+"?subject=Feedback%20ScrollPop"});
 setTimeout(()=>$("#splash").classList.add("fim"),60);primeiraVez();
@@ -3331,7 +3330,7 @@ g("edFotoC").onchange=function(){lerFoto(this.files&&this.files[0])};g("edFotoG"
 </style>
 <script>
 /* Endereço público do app para compartilhar. Preencha quando publicar (ex.: "https://scrollpop.app"). */
-const URL_APP="https://vandersoncruzmonteiro4-ops.github.io/scrollpop/";
+const URL_APP="https://poplabs-scrollpop.github.io/scrollpop/";
 function linkApp(){if(URL_APP)return URL_APP;return(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.|192\.168\.)/.test(location.hostname))?location.href:""}
 /* Pausa os vídeos ao sair do app e retoma o que está na tela ao voltar */
 document.addEventListener("visibilitychange",function(){
@@ -6004,7 +6003,19 @@ document.addEventListener("click",e=>{
 .offCx .offGrade video{object-fit:cover}
 .offCx .offGrade .offItem span{left:10px;right:60px;bottom:21px;font-size:13px}
 .offCx .offGrade .offItem .offDel[data-ok]~span{display:none}
-#offAviso{position:fixed;left:12px;right:12px;bottom:90px;z-index:99997;min-height:48px;border:0;border-radius:14px;background:#6c9be8;color:#fff;font:bold 15px sans-serif}
+#offAviso{position:fixed;left:8px;right:8px;margin:0 auto;max-width:460px;bottom:80px;z-index:99997;display:flex;align-items:center;gap:12px;padding:10px 6px 10px 12px;border-radius:14px;background:#1d1f27;border:1px solid rgba(255,255,255,.09);box-shadow:0 8px 24px rgba(0,0,0,.45);color:#fff;font-family:system-ui,sans-serif;text-align:left;animation:offSobe .25s ease-out}
+#offAviso svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#offAviso .offIco{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08)}
+#offAviso .offTxt{flex:1;min-width:0;line-height:1.3}
+#offAviso b{display:block;font-size:14px;font-weight:600}
+#offAviso small{display:block;font-size:12px;color:#a9adba}
+#offAviso button{flex:none;border:0;cursor:pointer;font:600 13px system-ui,sans-serif}
+#offAviso .offVer{height:34px;padding:0 16px;border-radius:8px;background:#fff;color:#15161c}
+#offAviso .offX{width:32px;height:40px;background:none;color:#8b8f9d;display:grid;place-items:center}
+#offAviso button:active{opacity:.7}
+#offAviso button:focus-visible{outline:2px solid #6c9be8}
+@keyframes offSobe{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){#offAviso{animation:none}}
 </style>
 <style>.cNascR{font-size:13px;font-weight:700;margin:4px 2px -4px;text-align:left}#cNasc{min-height:48px}[data-tema=escuro] #cNasc,#app.preto~#cad #cNasc{color-scheme:dark}</style>
 <style id="spOffEnv">
@@ -6121,7 +6132,12 @@ document.addEventListener("click",e=>{
   function rede(){
     document.getElementById("offAviso")?.remove();
     if(navigator.onLine)return;
-    const a=novo("button","Sem internet · Assistir vídeos salvos");a.id="offAviso";a.onclick=()=>{a.remove();tela()};document.body.append(a);
+    const a=novo("div");a.id="offAviso";a.setAttribute("role","status");
+    a.innerHTML='<span class="offIco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2-1.5M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/></svg></span><span class="offTxt"><b>Sem conexão</b><small>Veja seus vídeos salvos</small></span><button type="button" class="offVer">Assistir</button><button type="button" class="offX" aria-label="Fechar aviso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+    a.querySelector(".offVer").onclick=()=>{a.remove();tela()};
+    a.querySelector(".offX").onclick=()=>a.remove();
+    const barra=document.querySelector("nav");a.style.bottom=((barra&&barra.offsetHeight?barra.offsetHeight:0)+8)+"px";
+    document.body.append(a);
   }
   addEventListener("online",rede);addEventListener("offline",rede);
   setInterval(botao,1000);botao();rede();
