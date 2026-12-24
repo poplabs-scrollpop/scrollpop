@@ -1248,7 +1248,17 @@ const EMAIL_CONTATO="scrollpopsuporte@gmail.com";
 const URL_PRIVACIDADE="https://poplabs-scrollpop.github.io/scrollpop/politica-de-privacidade.html";
 const URL_TERMOS="https://poplabs-scrollpop.github.io/scrollpop/termos-e-regras.html";
 const URL_EXCLUSAO="https://poplabs-scrollpop.github.io/scrollpop/excluir-conta.html";
+function paginaNoApp(u,titulo){
+  if(!navigator.onLine){aviso("Conecte-se à internet para abrir esta página");return}
+  if(document.getElementById("spPag"))return;
+  var c=document.createElement("div");c.id="spPag";
+  c.style.cssText="position:fixed;inset:0;z-index:100000;background:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)";
+  c.innerHTML='<div style="display:flex;align-items:center;height:52px;border-bottom:1px solid #e3e3e4;color:#161823"><button type="button" aria-label="Voltar" style="width:52px;height:52px;border:0;background:none;color:#161823;font-size:24px">←</button><b style="flex:1;text-align:center;margin-right:52px;font:700 16px system-ui,sans-serif">'+titulo+'</b></div><iframe title="'+titulo+'" style="flex:1;border:0;width:100%;background:#fff"></iframe>';
+  c.querySelector("button").onclick=function(){c.remove()};
+  c.querySelector("iframe").src=u;document.body.append(c)}
 function abrirLink(u){if(!u||u.indexOf("SEU-")>-1){aviso("Link ainda não configurado");return}
+  if(u===URL_PRIVACIDADE){paginaNoApp(u,"Privacidade | ScrollPop");return}
+  if(u===URL_TERMOS){paginaNoApp(u,"Termos | ScrollPop");return}
   var B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;
   if(B&&B.open){B.open({url:u}).catch(function(){try{window.open(u,"_blank")}catch(e){}});return}
   window.open(u,"_blank")}
@@ -3536,7 +3546,7 @@ $("#bBuscaI").onclick=function(){$("#hBusca").click()};
 document.querySelectorAll(".lkPriv").forEach(function(a){a.onclick=function(e){e.preventDefault();e.stopPropagation();abrirLink(URL_PRIVACIDADE)}});
 var mc=montarCfg;montarCfg=function(){mc();var l=document.getElementById("cfgLista");if(!l)return;
  var h=document.createElement("h3");h.className="rg";h.textContent="Conta e privacidade";l.appendChild(h);
- (EH_ADMIN?[["🛡️ Painel de denúncias",function(){abrirDenuncias()}]]:[]).concat([["Política de privacidade",function(){abrirLink(URL_PRIVACIDADE)}],["Termos de uso e regras (site)",function(){abrirLink(URL_TERMOS)}],["Desafio do dia",function(){mostrarDesafio(true)}],["Termos de uso e regras (site)",function(){abrirLink(URL_PRIVACIDADE.replace("politica-de-privacidade","termos-de-uso"))}],["Como excluir meus dados (site)",function(){abrirLink(URL_EXCLUSAO)}],["Excluir minha conta",function(){document.getElementById("apagar").click()}]]).forEach(function(x){var b=document.createElement("button");b.className="btn s";b.style.cssText="width:100%;margin:6px 0;text-align:left";b.textContent=x[0];b.onclick=x[1];l.appendChild(b)})};
+ (EH_ADMIN?[["🛡️ Painel de denúncias",function(){abrirDenuncias()}]]:[]).concat([["Política de privacidade",function(){abrirLink(URL_PRIVACIDADE)}],["Termos de uso e regras (site)",function(){abrirLink(URL_TERMOS)}],["Desafio do dia",function(){mostrarDesafio(true)}],["Termos de uso e regras (site)",function(){abrirLink(URL_TERMOS)}],["Como excluir meus dados (site)",function(){abrirLink(URL_EXCLUSAO)}],["Excluir minha conta",function(){document.getElementById("apagar").click()}]]).forEach(function(x){var b=document.createElement("button");b.className="btn s";b.style.cssText="width:100%;margin:6px 0;text-align:left";b.textContent=x[0];b.onclick=x[1];l.appendChild(b)})};
 try{montarCfg()}catch(e){}})();</script>
 <script>
 /* Feed da nuvem: atualiza ao voltar pro app (após 45 s fora) e ao tocar na aba "Para você" já ativa */
@@ -6160,7 +6170,7 @@ html #dmTela .dmB:has(input[type=range]) .dmHora{clear:both;margin-top:0}
 <script>
 /* botão voltar do celular: fecha primeiro a foto, a tela offline ou as informações do chat */
 window.spFecharTopo=()=>{
-  const e=document.getElementById("spFoto")||document.getElementById("dmTema")||document.querySelector(".offCx")||document.getElementById("dmInfo");
+  const e=document.getElementById("spPag")||document.getElementById("spFoto")||document.getElementById("dmTema")||document.querySelector(".offCx")||document.getElementById("dmInfo");
   if(!e||(e.id!=="spFoto"&&document.querySelector("#dlg.on")))return false;
   const sair=e.classList.contains("offCx")&&e.querySelector(".offTopo button");
   if(sair)sair.click();else e.remove();
