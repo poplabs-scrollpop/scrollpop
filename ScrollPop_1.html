@@ -1809,6 +1809,7 @@ async function fbEntrou(){
     try{await FB.deleteUser()}catch(e){try{await FB.signOut()}catch(x){}}
     erroX("lgErro","Não encontramos conta com este celular. Crie sua conta primeiro.");$("#sms").classList.remove("on");return false;
   }
+  if(!(await checarSaida(u.uid)))return false;
   if(trocarContaLocal(u.uid)){window.__trocando=true;try{sessionStorage.setItem("sp_troca","1")}catch(e){}location.reload();return true}
   pref.conta=Object.assign({email:u.email||"",tel:String(u.phoneNumber||"").replace(/[^0-9]/g,"").replace(/^55/,""),criado:Date.now(),uid:u.uid},pref.conta||{});
   pref.uid=u.uid;pref.idade13=true;pref.vv=pref.vv||VERSAO;
@@ -2112,8 +2113,30 @@ async function nuvemConsulta(filtros,ordem,limite){
   if(ordem)qc.push({type:"orderBy",fieldPath:ordem,directionStr:"desc"});
   if(limite)qc.push({type:"limit",limit:limite});
   if(qc.length)o.queryConstraints=qc;
-  const r=await FS.getCollection(o);return r.snapshots||[];
+  const r=await FS.getCollection(o),fora=await contasSaindo();return (r.snapshots||[]).filter(d=>!fora.has((d.data||{}).autorUid));
 }
+/* EXCLUSÃO EM 30 DIAS */
+let saindoP=null;
+function contasSaindo(){
+  return saindoP||(saindoP=FS.getCollection({reference:"excluindo"}).then(r=>new Set((r.snapshots||[]).map(d=>d.id))).catch(()=>{saindoP=null;return new Set()}));
+}
+async function sairAgendado(){
+  window.__trocando=true;dadosPronto=false;cartOcup=true;clearTimeout(dadosT);
+  try{await FB.signOut()}catch(e){}
+  try{await idb("readwrite",s=>s.clear());localStorage.removeItem(LS);if(pref.uid)localStorage.removeItem(LS+"_c_"+pref.uid);sessionStorage.clear()}catch(e){}
+  location.reload();
+}
+async function checarSaida(uid){
+  let d=null;
+  try{const r=await FS.getDocument({reference:"excluindo/"+uid});d=r&&r.snapshot&&r.snapshot.data}catch(e){return true}
+  if(!d)return true;
+  const dias=Math.max(0,Math.ceil((d.excluirEm-Date.now())/86400000));
+  const q=await dialogo({t:"Conta marcada para exclusão",p:"Faltam "+dias+" dia(s) para apagar tudo. Quer recuperar sua conta?",botoes:[["Sair",0],["Recuperar",1,"p"]]});
+  if(q.val){try{await FS.deleteDocument({reference:"excluindo/"+uid});saindoP=null;aviso("Conta recuperada.");return true}catch(e){aviso("Não foi possível recuperar. Tente de novo.")}}
+  try{await FB.signOut()}catch(e){}
+  return false;
+}
+setTimeout(async()=>{try{if(NUVEM_ATIVA&&FIREBASE_ATIVO&&pref.uid&&!document.querySelector("#dlg.on")){const r=await FB.getCurrentUser();if(r&&r.user&&!(await checarSaida(r.user.uid)))await sairAgendado()}}catch(e){}},4000);
 async function nuvemSincronizarMeus(){
   (await nuvemConsulta([igual("autorUid",pref.uid)])).forEach(s=>{
     const d=s.data||{},l=videos.find(x=>String(x.id)===s.id||x.nuvemId===s.id);
@@ -2468,10 +2491,38 @@ async function nuvemFotoEnviar(){
     const j=await r.json();pref.fotoUrl=String(j.secure_url).replace("/upload/","/upload/c_fill,w_720,h_720,q_auto:good/");salvarPref();nuvemPerfilSalvar()}catch(e){}
 }
 /* ===== EXCLUIR CONTA (apaga os dados no Firestore; os arquivos do Cloudinary o administrador remove pelo painel) ===== */
+/* comentários, curtidas, salvos e mensagens que a pessoa deixou em conteúdo de outros */
+async function apagarRastros(uid){
+  const lista=async(ref,f,n)=>{try{const o={reference:ref,queryConstraints:[{type:"limit",limit:n||500}]};if(f)o.compositeFilter={type:"and",queryConstraints:[f]};const r=await FS.getCollection(o);return r.snapshots||[]}catch(e){return []}};
+  const vids=await lista("videos",igual("status","aprovado"),1000);
+  const limpar=async v=>{
+    const vr="videos/"+v.id;
+    for(const [col,campo] of [["curtidas","curtidas"],["salvos","salvamentos"]]){
+      try{const ref=vr+"/"+col+"/"+uid,m=await FS.getDocument({reference:ref});
+        if(!(m&&m.snapshot&&m.snapshot.data))continue;
+        const d=await nuvemVideo(v.id);
+        await FS.writeBatch({operations:[{type:"delete",reference:ref},{type:"update",reference:vr,data:{[campo]:Math.max(0,(d[campo]||0)-1)}}]});
+      }catch(e){}
+    }
+    for(const c of await lista(vr+"/comentarios",igual("uid",uid))){
+      const ref=vr+"/comentarios/"+c.id;
+      try{const d=await nuvemVideo(v.id);await FS.writeBatch({operations:[{type:"delete",reference:ref},{type:"update",reference:vr,data:{comentarios:Math.max(0,(d.comentarios||0)-1),ultimoCom:c.id}}]})}
+      catch(e){try{await FS.deleteDocument({reference:ref})}catch(x){}}
+    }
+  };
+  for(let i=0;i<vids.length;i+=10)await Promise.all(vids.slice(i,i+10).map(limpar));
+  for(const c of await lista("conversas",{type:"where",fieldPath:"participantes",opStr:"array-contains",value:uid},200)){
+    const cr="conversas/"+c.id;
+    for(const m of await lista(cr+"/msgs",igual("de",uid),1000)){try{await FS.setDocument({reference:cr+"/msgs/"+m.id,merge:true,data:{texto:"apagada",tipo:"apagada"}})}catch(e){}}
+    try{await FS.setDocument({reference:cr,merge:true,data:{ultima:"🚫 Mensagem apagada",ultimaDe:uid,nomes:{[uid]:"Conta excluída"},fotos:{[uid]:""}}})}catch(e){}
+  }
+}
 async function nuvemExcluirConta(){
   const uid=pref.uid;
   const apagar=async(col,filtro)=>{try{const r=await FS.getCollection({reference:col,compositeFilter:{type:"and",queryConstraints:[filtro]},queryConstraints:[{type:"limit",limit:500}]});for(const d of (r.snapshots||[]))await FS.deleteDocument({reference:col+"/"+d.id})}catch(e){}};
   await apagar("videos",igual("autorUid",uid));
+  await apagar("stories",igual("autorUid",uid));
+  await apagarRastros(uid);
   await apagar("seguidores",igual("seguidor",uid));
   await apagar("seguidores",igual("seguido",uid));
   try{await FS.deleteDocument({reference:"carteira/"+uid})}catch(e){}
@@ -2754,13 +2805,69 @@ function marcarPerfil(a){pAba=a;$("#pMeus").classList.toggle("on",a==="meus");$(
 $("#pMeus").onclick=()=>marcarPerfil("meus");
 $("#pSalvos").onclick=()=>marcarPerfil("salvos");
 $("#pPriv").onclick=()=>marcarPerfil("priv");
+function folhaSaida(titulo,texto,monta){
+  return new Promise(ok=>{
+    const f=document.createElement("div");f.style.cssText="position:fixed;inset:0;z-index:99999;overflow:auto;padding:48px 20px 32px;background:"+getComputedStyle(document.body).backgroundColor;
+    const h=document.createElement("h2"),p=document.createElement("p"),c=document.createElement("div");
+    h.textContent=titulo;p.textContent=texto;p.style.cssText="opacity:.7;margin:8px 0 20px";c.style.cssText="display:flex;flex-direction:column;gap:10px;max-width:420px;margin:0 auto";
+    const fim=r=>{f.remove();ok(r)},bt=(r,cl,fn)=>{const x=document.createElement("button");x.type="button";x.className="btn "+cl+" grande";x.textContent=r;x.onclick=fn;c.append(x);return x};
+    c.append(h,p);monta(c,bt,fim);f.append(c);document.body.append(f);
+  });
+}
 $("#apagar").onclick=async()=>{
-       const q=await dialogo({t:"Excluir minha conta?",p:"Isso apaga sua conta, perfil, foto, vídeos, curtidas e seguidores, neste aparelho e no servidor. Não dá para desfazer.",botoes:[["Cancelar",0],["Excluir tudo",1,"p"]]});
-       if(!q.val)return;
-       aviso("Excluindo…");
+  const motivo=await folhaSaida("Por que você quer sair?","Sua resposta ajuda a melhorar o ScrollPop.",(c,bt,fim)=>{
+    ["Não gostei dos vídeos","O app trava ou tem erros","Muitos anúncios","Preocupação com privacidade","Criei outra conta","Uso pouco o app","Outro motivo"].forEach(m=>bt(m,"s",()=>fim(m)));
+    bt("Cancelar","p",()=>fim(null));
+  });
+  if(!motivo)return;
+  const com=await folhaSaida("Quer contar mais?","Opcional. Não escreva dados pessoais.",(c,bt,fim)=>{
+    const t=document.createElement("textarea");t.className="cp";t.maxLength=300;t.rows=4;t.placeholder="O que podemos melhorar?";c.append(t);
+    bt("Continuar","p",()=>fim({t:t.value.trim()}));bt("Cancelar","s",()=>fim(null));
+  });
+  if(!com)return;
+  const q=await folhaSaida("Excluir sua conta","Ela é desativada agora e apagada em 30 dias. Se você entrar antes, pode recuperar. Depois disso, você perde tudo.",(c,bt,fim)=>{
+    const ul=document.createElement("ul");ul.style.cssText="margin:0 0 8px;padding-left:20px;line-height:1.8";
+    ["Perfil, nome de usuário e foto","Seus vídeos e stories","Seguidores e quem você segue","Comentários, curtidas e salvos","Brilhos, conquistas e sequência","Suas mensagens enviadas"].forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.append(li)});
+    const l=document.createElement("label"),k=document.createElement("input"),sp=document.createElement("span");
+    l.style.cssText="display:flex;gap:10px;align-items:center;margin-bottom:8px";k.type="checkbox";k.style.cssText="width:22px;height:22px";sp.textContent="Entendo que depois de 30 dias não há volta";l.append(k,sp);c.append(ul,l);
+    const x=bt("Excluir minha conta","p",()=>fim({val:1}));x.disabled=true;x.style.background="#d92d20";x.style.color="#fff";x.style.opacity=".4";
+    k.onchange=()=>{x.disabled=!k.checked;x.style.opacity=k.checked?"1":".4"};
+    bt("Manter minha conta","s",()=>fim(null));
+  });
+  if(!q)return;
+  if(FIREBASE_ATIVO){
+    /* confirma a senha ANTES de apagar os dados, para a exclusão não parar no meio */
+    try{
+      const r=await FB.getCurrentUser(),u=r&&r.user;
+      if(u&&u.email&&(u.providerData||[]).some(x=>x.providerId==="password")){
+        const d=await dialogo({t:"Confirme sua senha",p:"Por segurança, digite a senha da conta.",campo:"",tipo:"password",botoes:[["Cancelar",0],["Confirmar",1,"p"]]});
+        if(!d.val)return;
+        await FB.signInWithEmailAndPassword({email:u.email,password:d.txt});
+      }
+      else if(u&&(u.providerData||[]).some(x=>x.providerId==="google.com")){
+        aviso("Escolha a mesma conta Google para confirmar.");
+        const g=await FB.signInWithGoogle();
+        if(!(g&&g.user&&g.user.uid===u.uid)){try{await FB.signOut()}catch(e){}aviso("Conta diferente. Nada foi apagado. Entre de novo.");setTimeout(()=>location.reload(),2500);return}
+      }
+    }catch(e){aviso(msgAuth(e));return}
+  }
+  if(NUVEM_ATIVA&&FIREBASE_ATIVO&&pref.uid){
+    /* não apaga agora: agenda para 30 dias. O robô do GitHub apaga depois */
+    try{await dadosEnviar();await FS.setDocument({reference:"excluindo/"+pref.uid,data:{pedido:Date.now(),excluirEm:Date.now()+30*86400000}})}
+    catch(e){aviso("Não foi possível agendar. Verifique a internet e tente de novo.");return}
+    try{await FS.addDocument({reference:"saidas",data:{motivo,comentario:com.t,criado:Date.now()}})}catch(e){}
+    try{await FS.deleteDocument({reference:"fcm/"+pref.uid})}catch(e){}
+    await dialogo({t:"Exclusão agendada",p:"Sua conta será apagada em 30 dias. Para cancelar, entre de novo antes disso.",botoes:[["Entendi",1,"p"]]});
+    await sairAgendado();return;
+  }
+  window.__trocando=true;dadosPronto=false;cartOcup=true;clearTimeout(dadosT); /* impede o app de gravar os dados de volta */
+  if(NUVEM_ATIVA&&pref.uid){try{await FS.addDocument({reference:"saidas",data:{motivo,comentario:com.t,criado:Date.now()}})}catch(e){}}
+  aviso("Excluindo…");
        if(NUVEM_ATIVA&&pref.uid)await nuvemExcluirConta();
-       if(FIREBASE_ATIVO){try{await FB.deleteUser()}catch(e){aviso(msgAuth(e)+" Saia, entre de novo e tente outra vez.");return}}
-       await idb("readwrite",s=>s.clear());try{localStorage.removeItem(LS)}catch(e){}
+       if(FIREBASE_ATIVO){try{await FB.deleteUser()}catch(e){aviso(msgAuth(e)+" Saia, entre de novo e tente outra vez.");setTimeout(()=>location.reload(),2500);return}}
+       await idb("readwrite",s=>s.clear());
+       try{localStorage.removeItem(LS);if(pref.uid)localStorage.removeItem(LS+"_c_"+pref.uid);sessionStorage.clear()}catch(e){}
+       try{indexedDB.deleteDatabase("spOffline")}catch(e){}
        location.reload();
      };
      let arqSel=null;
@@ -2973,7 +3080,8 @@ async function compartilharNativo(d){
 async function entrarGoogle(){
   const q=await dialogo({t:"Continuar com Google",p:"Confirmo que tenho 16 anos ou mais e aceito os termos de uso, as regras da comunidade e a política de privacidade.",botoes:[["Cancelar",0],["Aceito",1,"p"]]});
   if(!q.val)return;
-  try{await FB.signInWithGoogle();if(await fbEntrou())nuvemPerfilSalvar()}catch(e){const m=String((e&&e.message)||e||"");if(!/cancel/i.test(m))aviso("Não deu para entrar com o Google ("+m.slice(0,70)+")")}
+  try{await FB.signInWithGoogle();
+    if(await fbEntrou())nuvemPerfilSalvar()}catch(e){const m=String((e&&e.message)||e||"");if(!/cancel/i.test(m))aviso("Não deu para entrar com o Google ("+m.slice(0,70)+")")}
 }
 if(FIREBASE_ATIVO){
   for(const id of ["bEntrar","lgEntrar"]){const g=document.createElement("button");g.type="button";g.className=$("#"+id).className;g.textContent="Continuar com Google";g.onclick=entrarGoogle;$("#"+id).after(g)}
@@ -2987,6 +3095,7 @@ if(FIREBASE_ATIVO){
     erroX("lgErro","");
     try{await FB.signInWithEmailAndPassword({email:em,password:se});await fbEntrou()}catch(e){erroX("lgErro",msgAuth(e))}
   };
+  for(const id of ["lgSenha","cSenha"]){const i=$("#"+id),o=document.createElement("button");o.type="button";o.className="linkb";o.textContent="Mostrar senha";o.onclick=()=>{const v=i.type==="password";i.type=v?"text":"password";o.textContent=v?"Ocultar senha":"Mostrar senha"};i.after(o)}
   $("#lgEsqueci").onclick=async()=>{
     const em=$("#lgMail").value.trim().toLowerCase();
     if(!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(em))return erroX("lgErro","Digite seu e-mail acima para receber o link.");
@@ -4450,6 +4559,7 @@ html[data-tema=escuro],body[data-tema=escuro],[data-tema=escuro] body{background
     if(typeof NUVEM_ATIVA!=="undefined"&&!NUVEM_ATIVA||typeof EH_ADMIN!=="undefined"&&EH_ADMIN)item("adm","Área do administrador","",()=>document.getElementById("admin").click()).dataset.adm="1";
     sep();
     item("sair","Sair da conta","",()=>document.getElementById("sair").click());
+    if(FIREBASE_ATIVO&&pref.conta&&pref.conta.email)item("sair","Alterar senha","",async()=>{try{await FB.sendPasswordResetEmail({email:pref.conta.email});aviso("Enviamos o link para seu e-mail.")}catch(e){aviso(msgAuth(e))}});
     item("del","Excluir minha conta","",()=>document.getElementById("apagar").click());
     S.classList.add("on");
     verificarAdm();
