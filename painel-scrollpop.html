@@ -319,7 +319,9 @@
           </div>
         </div>
 
-<div id="view-moderation" class="view-section hidden space-y-6 animate-fade-in"><div><h1 class="text-2xl font-extrabold text-white">Moderação & Denúncias</h1><p class="text-sm text-gray-400 mt-1">Aprove vídeos e resolva denúncias.</p></div><div class="flex flex-wrap gap-2" id="abas-moderation"><button data-aba="Aguardando" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Aguardando</button><button data-aba="Denúncias" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Denúncias</button><button data-aba="Comentários" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Comentários</button></div><div id="lista-moderation" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div></div>
+<div id="view-moderation" class="view-section hidden space-y-6 animate-fade-in"><div><h1 class="text-2xl font-extrabold text-white">Moderação & Denúncias</h1><p class="text-sm text-gray-400 mt-1">Aprove vídeos e resolva denúncias.</p></div><div class="flex flex-wrap gap-2" id="abas-moderation"><button data-aba="Aguardando" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Aguardando</button>
+<button data-aba="Mural" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Mural</button>
+<button data-aba="Mural publicado" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Mural publicado</button><button data-aba="Denúncias" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Denúncias</button><button data-aba="Comentários" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Comentários</button></div><div id="lista-moderation" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div></div>
 <div id="view-users" class="view-section hidden space-y-6 animate-fade-in"><div><h1 class="text-2xl font-extrabold text-white">Usuários</h1><p class="text-sm text-gray-400 mt-1">Contas com perfil salvo no app.</p></div><input id="busca" placeholder="Buscar usuário..." class="w-full px-3.5 py-2.5 rounded-xl bg-studio-card border border-studio-border text-sm"><div id="lista-users" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
 <div id="view-videos" class="view-section hidden space-y-6 animate-fade-in"><div><h1 class="text-2xl font-extrabold text-white">Vídeos</h1><p class="text-sm text-gray-400 mt-1">Publicados e recusados.</p></div><div class="flex flex-wrap gap-2" id="abas-videos"><button data-aba="Publicados" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Publicados</button><button data-aba="Recusados" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Recusados</button></div><div id="lista-videos" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div></div>
 <div id="view-analytics" class="view-section hidden space-y-6 animate-fade-in"><div><h1 class="text-2xl font-extrabold text-white">Dados & Relatórios</h1><p class="text-sm text-gray-400 mt-1">Engajamento real e vídeos em alta.</p></div><div id="lista-analytics" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
@@ -403,22 +405,28 @@ function cartaoVideo(v){
   c.acoes.append(botao("Apagar",async()=>{if(confirm("Apagar de vez?")){await F.deleteDoc(ref("videos/"+v.id));feito(c,"Apagado ✅")}},"border-studio-crimson text-studio-crimson"));
   return c;
 }
-async function apagarComentario(videoId,cid){
-  const rv=ref("videos/"+videoId),d=(await F.getDoc(rv)).data(),b=F.writeBatch(db);
-  b.delete(ref("videos/"+videoId+"/comentarios/"+cid));
-  if(d&&d.status==="aprovado")b.update(rv,{comentarios:Math.max(0,(d.comentarios||0)-1),ultimoCom:cid});
-  await b.commit();
+/* posts com fotos do Mural */
+function cartaoPost(p){
+  const c=cartao(p.titulo||"Sem título",(p.autorNome||"?")+" · "+p.status),fotos=el("div",null,"flex gap-2 overflow-x-auto");
+  for(const u of p.fotos||[]){const i=el("img",null,"w-full shrink-0 max-h-80 object-contain rounded-xl bg-black");i.src=u;i.loading="lazy";fotos.append(i)}
+  c.insertBefore(fotos,c.acoes);
+  if(p.status!=="aprovado")c.acoes.append(botao("Aprovar",async()=>{await F.updateDoc(ref("posts/"+p.id),{status:"aprovado"});feito(c,"Post aprovado ✅")},"border-studio-emerald text-studio-emerald"));
+  c.acoes.append(botao("Apagar",async()=>{if(confirm("Apagar este post?")){await F.deleteDoc(ref("posts/"+p.id));feito(c,"Apagado ✅")}},"border-studio-crimson text-studio-crimson"));
+  return c;
 }
+const posts=async s=>(await buscar("posts",porStatus(s),F.limit(100))).sort((a,b)=>b.criado-a.criado).map(cartaoPost);
 async function denuncias(){
   const g={};for(const d of await buscar("denuncias",F.limit(100))){const k=d.videoId+"|"+(d.comentarioId||"");(g[k]??={...d,ids:[]}).ids.push(d.id)}
   return Promise.all(Object.values(g).map(async x=>{
     const story=String(x.videoId).startsWith("story:");
-    const alvo=story?"stories/"+x.videoId.slice(6):"videos/"+x.videoId+(x.comentarioId?"/comentarios/"+x.comentarioId:"");
+    const post=String(x.videoId).startsWith("post:");
+    const alvo=post?"posts/"+x.videoId.slice(5):story?"stories/"+x.videoId.slice(6):"videos/"+x.videoId+(x.comentarioId?"/comentarios/"+x.comentarioId:"");
     let d=null;try{d=(await F.getDoc(ref(alvo))).data()}catch(e){}
-    const c=cartao((story?"Story: ":x.comentarioId?"Comentário: ":"Vídeo: ")+(d?(d.titulo||d.t||d.texto||"sem texto"):"(já removido)"),x.ids.length+" denúncia(s) · "+(d?.autorNome||d?.autor||"?"),d?.url);
+    const c=cartao((post?"Post: ":story?"Story: ":x.comentarioId?"Comentário: ":"Vídeo: ")+(d?(d.titulo||d.t||d.texto||"sem texto"):"(já removido)"),x.ids.length+" denúncia(s) · "+(d?.autorNome||d?.autor||"?"),d?.url);
+    if(post&&d?.fotos?.[0]){const i=el("img",null,"w-full max-h-80 object-contain rounded-xl bg-black");i.src=d.fotos[0];c.insertBefore(i,c.acoes)}
     const limpar=async t=>{for(const id of x.ids)await F.deleteDoc(ref("denuncias/"+id));feito(c,t)};
     if(d)c.acoes.append(botao("Remover",async()=>{if(!confirm("Remover este conteúdo?"))return;
-      if(x.comentarioId&&!story)await apagarComentario(x.videoId,x.comentarioId);else if(story)await F.deleteDoc(ref(alvo));else await F.updateDoc(ref(alvo),{status:"recusado",motivo:"Removido após denúncia."});
+      if(post||story||x.comentarioId)await F.deleteDoc(ref(alvo));else await F.updateDoc(ref(alvo),{status:"recusado",motivo:"Removido após denúncia."});
       await limpar("Removido ✅")},"border-studio-crimson text-studio-crimson"));
     c.acoes.append(botao("Ignorar",()=>limpar("Denúncia descartada")));return c;
   }));
@@ -428,10 +436,10 @@ async function comentarios(){
   for(const v of (await videos("aprovado")).slice(0,40))
     for(const m of await buscar("videos/"+v.id+"/comentarios",F.orderBy("criado","desc"),F.limit(10))){
       const c=cartao(m.t,(m.autor||"?")+" em “"+(v.titulo||"vídeo")+"”");
-      c.acoes.append(botao("Excluir",async()=>{await apagarComentario(v.id,m.id);feito(c,"Excluído ✅")},"border-studio-crimson text-studio-crimson"));r.push(c)}
+      c.acoes.append(botao("Excluir",async()=>{await F.deleteDoc(ref("videos/"+v.id+"/comentarios/"+m.id));feito(c,"Excluído ✅")},"border-studio-crimson text-studio-crimson"));r.push(c)}
   return r;
 }
-const fontes={Aguardando:async()=>(await videos("aguardando")).map(cartaoVideo),"Denúncias":denuncias,"Comentários":comentarios,
+const fontes={Aguardando:async()=>(await videos("aguardando")).map(cartaoVideo),Mural:()=>posts("aguardando"),"Mural publicado":()=>posts("aprovado"),"Denúncias":denuncias,"Comentários":comentarios,
   Publicados:async()=>(await videos("aprovado")).map(cartaoVideo),Recusados:async()=>(await videos("recusado")).map(cartaoVideo)};
 const atual={moderation:"Aguardando",videos:"Publicados"},vez={};
 
