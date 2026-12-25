@@ -5261,6 +5261,21 @@ html{background:#000000}
     bt("troféu","tPurple","Desafio do dia","Veja o desafio de hoje",function(){mostrarDesafio(true)});
     bt("compart","tBlue","Compartilhar perfil","Envie seu perfil para os amigos",function(){$("#pCompart").click()});
     bt("ajuda","tCyan","Central de ajuda","Dúvidas sobre o app",function(){dialogo({t:"Central de ajuda",p:"Vídeos novos passam por aprovação antes de aparecer. Para denunciar ou bloquear, use os três pontinhos. Para ver sem internet, baixe os vídeos em Vídeos off-line.",botoes:[["Entendi",0,"p"]]})});
+    sec("Ajuda e suporte");
+    var mandar=function(assunto,corpo){location.href="mailto:"+EMAIL_CONTATO+"?subject="+encodeURIComponent(assunto)+"&body="+encodeURIComponent(corpo+"\n\n---\nScrollPop "+VERSAO+"\nConta: "+(pref.uid||"sem conta"))};
+    bt("ajuda","tPurple","Suporte para criadores","Ajuda para quem publica vídeos",async function(){
+      var r=await dialogo({t:"Suporte para criadores",p:"Vídeos novos passam por aprovação antes de aparecer. Publique só o que é seu e siga as regras da comunidade.\n\nE-mail: "+EMAIL_CONTATO,botoes:[["Fechar",0],["Enviar e-mail",1,"p"]]});
+      if(r.val)mandar("Suporte para criadores","Minha dúvida: ")});
+    bt("escudo","tGreen","Status da conta","Sua conta e seus vídeos",function(){
+      var meus=videos.filter(function(v){return v.autor==="eu"&&v.status!=="privado"}),ok=0,nao=0,esp=0;
+      meus.forEach(function(v){if(!v.status||v.status==="aprovado")ok++;else if(/recus|rejeit|reprov/i.test(v.status))nao++;else esp++});
+      var c=pref.conta;
+      dialogo({t:"Status da conta",p:(c?"Conta conectada: "+(c.email||c.tel||"sim"):"Você ainda não entrou em uma conta.")+"\n\nVídeos publicados: "+ok+"\nEm análise: "+esp+"\nRecusados: "+nao,botoes:[["Fechar",0,"p"]]})});
+    bt("doc","tAmber","Relatar um problema","Conte o que deu errado",async function(){
+      var r=await dialogo({t:"Relatar um problema",p:"Escreva o que aconteceu. Seu aplicativo de e-mail vai abrir para você enviar.",campo:"",botoes:[["Cancelar",0],["Continuar",1,"p"]]});
+      if(!r.val)return;var t=String(r.txt||"").trim();
+      if(!t){aviso("Escreva o problema primeiro");return}
+      mandar("Problema no ScrollPop",t)});
     sec("Sobre");
     bt("brilho","tPurple","Novidades da versão",VERSAO,novidades);
     bt("info","tSlate","ScrollPop","Versão "+VERSAO,function(){aviso("ScrollPop "+VERSAO)});
@@ -6291,6 +6306,9 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
 .mrFotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.mrFotos::-webkit-scrollbar{display:none}
 .mrFotos img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always}
 .mrNum{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px}
+.mrBolas{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 0 4px;background:var(--fundo)}.mrBolas i{width:6px;height:6px;border-radius:50%;background:rgba(128,128,128,.5)}.mrBolas i.on{background:#4f7fe0}
+.mrResumo{display:flex;align-items:center}.mrResumo i{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;border-radius:50%;box-shadow:0 0 0 2px var(--fundo);font-style:normal;font-size:18px;line-height:1;position:relative}.mrResumo i:nth-child(1){z-index:3}.mrResumo i:nth-child(2){z-index:2}.mrResumo i.r-curtir{background:#1877f2;font-size:11px}.mrResumo i.r-amei{background:#f0335a;color:#fff;font-size:13px}.mrResumo b{margin-left:10px;font-weight:400}
+.mrMenu.mrReacoes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-top:16px}.mrMenu.mrReacoes button{display:flex;flex-direction:column;align-items:center;gap:4px;width:22%;padding:8px 0;text-align:center;font-size:13px;border-radius:14px}.mrReacoes button i{font-style:normal;font-size:40px;line-height:1.2}.mrReacoes button.on{background:rgba(79,127,224,.22)}.mrEmo{font-style:normal;font-size:20px}
 .mrAc{display:flex;gap:18px;margin-top:6px}
 .mrAc button{display:flex;align-items:center;gap:6px;min-width:32px;min-height:44px;padding:0;background:none;color:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .mrAc button:last-child{margin-left:auto;justify-content:flex-end}
@@ -6392,19 +6410,38 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
     cab.append(el("i","",(d.autorNome||"?")[0].toUpperCase()),quem,menu);
     urls.forEach(u=>{const i=new Image();i.loading="lazy";i.decoding="async";i.alt=d.titulo;i.src=u;fotos.append(i)});
     midia.append(fotos);
-    if(urls.length>1){const num=el("span","mrNum","1/"+urls.length);midia.append(num);fotos.onscroll=()=>{num.textContent=(Math.round(fotos.scrollLeft/fotos.clientWidth)+1)+"/"+urls.length}}
+    if(urls.length>1){const num=el("span","mrNum","1/"+urls.length);midia.append(num);const bolas=el("div","mrBolas");urls.forEach((u,k)=>bolas.append(el("i",k?"":"on")));midia.append(bolas);fotos.onscroll=()=>{if(!fotos.clientWidth)return;const k=Math.max(0,Math.min(urls.length-1,Math.round(fotos.scrollLeft/fotos.clientWidth)));num.textContent=(k+1)+"/"+urls.length;[...bolas.children].forEach((x,j)=>x.classList.toggle("on",j===k))}}
 
-    let meuPop=false,n=0,lidos=[],aberto=false;
+    let meuPop=false,n=0,lidos=[],aberto=false,minha="",outras=[],gravando=false,icone=null;
+    const REACOES=[["curtir","👍","Curtir"],["amei","❤️","Amei"],["forca","🤗","Força"],["haha","😆","Haha"],["uau","😮","Uau"],["triste","😢","Triste"],["grr","😡","Grr"]];
+    const reacao=k=>REACOES.find(x=>x[0]===k)||REACOES[0];
+    const reagir=async k=>{
+      if(gravando)return;gravando=true;
+      const r={reference:ref+"/pops/"+pref.uid},tirar=meuPop&&minha===k;
+      try{
+        if(meuPop){await FS.deleteDocument(r);meuPop=false;minha="";n--}
+        if(!tirar){
+          try{await FS.setDocument(Object.assign({data:{criado:Date.now(),r:k}},r))}
+          catch(e){await FS.setDocument(Object.assign({data:{criado:Date.now()}},r))}
+          meuPop=true;minha=k;n++;
+        }
+      }catch(e){aviso("Não deu certo. Tente de novo.")}
+      gravando=false;pintar();
+    };
     const pop=acao("pop","Pop",async()=>{
       if(await precisaConta("Para dar um Pop você precisa de uma conta."))return;
-      const r={reference:ref+"/pops/"+pref.uid};
-      if(meuPop)await FS.deleteDocument(r);else await FS.setDocument(Object.assign({data:{criado:Date.now()}},r));
-      meuPop=!meuPop;n+=meuPop?1:-1;pintar();
+      const veu=el("div","mrVeu"),f=el("div","mrMenu mrReacoes");veu.dataset.camada="1";
+      veu.onclick=ev=>{if(ev.target===veu)veu.remove()};
+      REACOES.forEach(([k,emoji,nome])=>{
+        const b=botao("",async()=>{veu.remove();await reagir(k)},meuPop&&minha===k?"on":"");
+        b.append(el("i","",emoji),el("span","",nome));f.append(b);
+      });
+      veu.append(f);document.body.append(veu);
     });
     let envios=0;
     const stats=el("div","mrStats"),sp=el("span"),sc=botao("",()=>abrirPainel());stats.append(sp,sc);
-    const totais=()=>{sp.textContent=n?"🎈 "+fmtN(n):"";sc.textContent=lidos.length?lidos.length+(lidos.length===1?" comentário":" comentários"):"";stats.style.display=n||lidos.length?"":"none"};
-    const pintar=()=>{totais();pop.lastChild.textContent=n?fmtN(n):"Pop";pop.setAttribute("aria-label","Pop");pop.classList.toggle("on",meuPop)};
+    const totais=()=>{const tipos=[...new Set((meuPop?[minha]:[]).concat(outras))].slice(0,3);sp.textContent="";sp.className="mrResumo";if(n){(tipos.length?tipos:["curtir"]).forEach(k=>sp.append(el("i","r-"+k,k==="amei"?"♥":reacao(k)[1])));sp.append(el("b","",fmtN(n)))}sc.textContent=lidos.length?lidos.length+(lidos.length===1?" comentário":" comentários"):"";stats.style.display=n||lidos.length?"":"none"};
+    const pintar=()=>{totais();if(!icone)icone=pop.firstChild;const novo=meuPop&&minha?el("i","mrEmo",reacao(minha)[1]):icone;if(pop.firstChild!==novo)pop.replaceChild(novo,pop.firstChild);pop.lastChild.textContent=n?fmtN(n):"Pop";pop.setAttribute("aria-label","Pop");pop.classList.toggle("on",meuPop)};
     const lerComs=async()=>{
       lidos=(await lista(ref+"/coms",{queryConstraints:[{type:"limit",limit:50}]})).map(x=>Object.assign({id:x.id},x.data)).sort((a,b)=>a.criado-b.criado);
       com.lastChild.textContent=lidos.length||"Comentar";totais();
@@ -6457,7 +6494,7 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
     };
     const com=acao("com","Comentar",()=>abrirPainel());
     com.className="cm";com.firstChild.outerHTML=ICONES.com;
-    lista(ref+"/pops",{queryConstraints:[{type:"limit",limit:500}]}).then(l=>{n=l.length;meuPop=l.some(x=>x.id===pref.uid);pintar()}).catch(()=>{});
+    lista(ref+"/pops",{queryConstraints:[{type:"limit",limit:500}]}).then(l=>{n=l.length;const eu_=l.find(x=>x.id===pref.uid);meuPop=!!eu_;minha=eu_?(eu_.data&&eu_.data.r)||"curtir":"";outras=l.filter(x=>x.id!==pref.uid).map(x=>(x.data&&x.data.r)||"curtir");pintar()}).catch(()=>{});
     lerComs().then(mostrar).catch(mostrar);
     const env=acao("env","Enviar",enviarPost);
     const lerEnvios=async()=>{envios=(await lista(ref+"/envios",{queryConstraints:[{type:"limit",limit:500}]})).length;env.lastChild.textContent=envios?fmtN(envios):"Enviar"};
@@ -7014,7 +7051,7 @@ function spBloq(v,k){return !!(v&&v.autor!=="eu"&&v[k])}
   /* botão dentro de Configurações */
   const cfg=montarCfg;montarCfg=function(){
     cfg.apply(this,arguments);
-    const g=[...document.querySelectorAll("#cfgLista h3.rg")].find(h=>h.textContent==="Privacidade e segurança")?.nextElementSibling;
+    const g=[...document.querySelectorAll("#cfgLista h3.rg")].find(h=>(h.dataset.pt||h.textContent)==="Privacidade e segurança")?.nextElementSibling;
     if(!g)return;
     const b=el("button","cfgR");b.type="button";const d=el("div","mtx");d.append(el("strong","","Configurações de privacidade"),el("small","","Downloads, comentários, histórico e bloqueios"));
     b.append(el("span","cfgI","🔒"),d,el("span","","›"));b.onclick=tela;g.prepend(b);
@@ -7252,5 +7289,83 @@ html .mAt button{font-size:14px!important}
   });
 })();
 </script>
-
-
+<script id="spIdioma">
+(function(){
+  var T={"Para você": ["For you", "Para ti", "Pour toi", "Für dich", "Per te"], "Seguindo": ["Following", "Siguiendo", "Abonnements", "Folge ich", "Seguiti"], "Seguir": ["Follow", "Seguir", "Suivre", "Folgen", "Segui"], "Perto de você": ["Near you", "Cerca de ti", "Près de toi", "In deiner Nähe", "Vicino a te"], "Comunidade": ["Community", "Comunidad", "Communauté", "Community", "Comunità"], "Novela": ["Series", "Novela", "Série", "Serie", "Serie"], "Início": ["Home", "Inicio", "Accueil", "Start", "Home"], "Descobrir": ["Discover", "Descubrir", "Découvrir", "Entdecken", "Scopri"], "Mensagens": ["Messages", "Mensajes", "Messages", "Nachrichten", "Messaggi"], "Perfil": ["Profile", "Perfil", "Profil", "Profil", "Profilo"], "Mural": ["Wall", "Muro", "Mur", "Pinnwand", "Bacheca"], "+ Postar": ["+ Post", "+ Publicar", "+ Publier", "+ Posten", "+ Pubblica"], "Comentar": ["Comment", "Comentar", "Commenter", "Kommentieren", "Commenta"], "Comentários": ["Comments", "Comentarios", "Commentaires", "Kommentare", "Commenti"], "Enviar": ["Send", "Enviar", "Envoyer", "Senden", "Invia"], "Curtir": ["Like", "Me gusta", "J’aime", "Gefällt mir", "Mi piace"], "Amei": ["Love", "Me encanta", "J’adore", "Love", "Adoro"], "Força": ["Care", "Me importa", "Solidaire", "Umarmung", "Abbraccio"], "Uau": ["Wow", "Guau", "Waouh", "Wow", "Wow"], "Triste": ["Sad", "Triste", "Triste", "Traurig", "Triste"], "Grr": ["Angry", "Enojo", "Grrr", "Wütend", "Grr"], "Responder": ["Reply", "Responder", "Répondre", "Antworten", "Rispondi"], "Adicionar comentário…": ["Add a comment…", "Añade un comentario…", "Ajouter un commentaire…", "Kommentar hinzufügen…", "Aggiungi un commento…"], "Seja a primeira pessoa a comentar.": ["Be the first to comment.", "Sé la primera persona en comentar.", "Soyez le premier à commenter.", "Schreib den ersten Kommentar.", "Commenta per primo."], "Cancelar": ["Cancel", "Cancelar", "Annuler", "Abbrechen", "Annulla"], "Fechar": ["Close", "Cerrar", "Fermer", "Schließen", "Chiudi"], "Excluir": ["Delete", "Eliminar", "Supprimer", "Löschen", "Elimina"], "Apagar": ["Delete", "Borrar", "Effacer", "Löschen", "Cancella"], "Entendi": ["Got it", "Entendido", "Compris", "Verstanden", "Ho capito"], "Continuar": ["Continue", "Continuar", "Continuer", "Weiter", "Continua"], "Sair": ["Log out", "Salir", "Se déconnecter", "Abmelden", "Esci"], "Denunciar": ["Report", "Denunciar", "Signaler", "Melden", "Segnala"], "Mais": ["More", "Más", "Plus", "Mehr", "Altro"], "Salvar": ["Save", "Guardar", "Enregistrer", "Speichern", "Salva"], "Compartilhar": ["Share", "Compartir", "Partager", "Teilen", "Condividi"], "Baixar": ["Download", "Descargar", "Télécharger", "Herunterladen", "Scarica"], "Histórico": ["History", "Historial", "Historique", "Verlauf", "Cronologia"], "Regras": ["Rules", "Reglas", "Règles", "Regeln", "Regole"], "Sobre e ajuda": ["About and help", "Acerca de y ayuda", "À propos et aide", "Über und Hilfe", "Info e aiuto"], "Excluir minha conta": ["Delete my account", "Eliminar mi cuenta", "Supprimer mon compte", "Mein Konto löschen", "Elimina il mio account"], "Sair da conta": ["Log out", "Cerrar sesión", "Se déconnecter", "Abmelden", "Esci dall’account"], "curtidas": ["likes", "me gusta", "j’aime", "Likes", "mi piace"], "salvos": ["saved", "guardados", "enregistrés", "gespeichert", "salvati"], "seguidores": ["followers", "seguidores", "abonnés", "Follower", "follower"], "seguindo": ["following", "siguiendo", "abonnements", "folge ich", "seguiti"], "vídeos": ["videos", "videos", "vidéos", "Videos", "video"], "Configurações e privacidade": ["Settings and privacy", "Configuración y privacidad", "Paramètres et confidentialité", "Einstellungen und Privatsphäre", "Impostazioni e privacy"], "Configurações de privacidade": ["Privacy settings", "Configuración de privacidad", "Paramètres de confidentialité", "Privatsphäre-Einstellungen", "Impostazioni privacy"], "Aparência": ["Appearance", "Apariencia", "Apparence", "Darstellung", "Aspetto"], "Modo escuro": ["Dark mode", "Modo oscuro", "Mode sombre", "Dunkelmodus", "Modalità scura"], "Visual escuro para usar à noite": ["Dark look for night time", "Aspecto oscuro para la noche", "Apparence sombre pour la nuit", "Dunkles Design für die Nacht", "Aspetto scuro per la notte"], "Cor do app": ["App color", "Color de la app", "Couleur de l’appli", "App-Farbe", "Colore dell’app"], "Escolha em Editar perfil": ["Choose in Edit profile", "Elígelo en Editar perfil", "Choisir dans Modifier le profil", "Unter Profil bearbeiten wählen", "Scegli in Modifica profilo"], "Reprodução": ["Playback", "Reproducción", "Lecture", "Wiedergabe", "Riproduzione"], "Reprodução automática": ["Autoplay", "Reproducción automática", "Lecture automatique", "Automatische Wiedergabe", "Riproduzione automatica"], "Vídeos começam sozinhos ao aparecer": ["Videos start on their own", "Los videos empiezan solos", "Les vidéos démarrent toutes seules", "Videos starten von selbst", "I video partono da soli"], "Som ligado por padrão": ["Sound on by default", "Sonido activado por defecto", "Son activé par défaut", "Ton standardmäßig an", "Audio attivo di default"], "Os vídeos tocam com som": ["Videos play with sound", "Los videos suenan", "Les vidéos sont lues avec le son", "Videos laufen mit Ton", "I video hanno l’audio"], "Privacidade e segurança": ["Privacy and security", "Privacidad y seguridad", "Confidentialité et sécurité", "Privatsphäre und Sicherheit", "Privacy e sicurezza"], "Criadores bloqueados": ["Blocked creators", "Creadores bloqueados", "Créateurs bloqués", "Blockierte Ersteller", "Creator bloccati"], "Desbloquear": ["Unblock", "Desbloquear", "Débloquer", "Entsperren", "Sblocca"], "Regras e termos": ["Rules and terms", "Reglas y términos", "Règles et conditions", "Regeln und Bedingungen", "Regole e termini"], "Como funciona a comunidade": ["How the community works", "Cómo funciona la comunidad", "Comment fonctionne la communauté", "So funktioniert die Community", "Come funziona la comunità"], "Cache e dados móveis": ["Cache and mobile data", "Caché y datos móviles", "Cache et données mobiles", "Cache und mobile Daten", "Cache e dati mobili"], "Vídeos off-line": ["Offline videos", "Videos sin conexión", "Vidéos hors ligne", "Offline-Videos", "Video offline"], "Baixe e assista sem internet": ["Download and watch offline", "Descarga y mira sin internet", "Télécharger et regarder sans internet", "Laden und ohne Internet ansehen", "Scarica e guarda senza internet"], "Liberar espaço": ["Free up space", "Liberar espacio", "Libérer de l’espace", "Speicher freigeben", "Libera spazio"], "Apaga os vídeos baixados": ["Deletes downloaded videos", "Borra los videos descargados", "Supprime les vidéos téléchargées", "Löscht geladene Videos", "Elimina i video scaricati"], "Economizador de dados": ["Data saver", "Ahorro de datos", "Économiseur de données", "Datensparmodus", "Risparmio dati"], "Os vídeos só tocam quando você toca neles": ["Videos only play when you tap", "Los videos solo se reproducen al tocarlos", "Les vidéos se lancent au toucher", "Videos starten erst beim Antippen", "I video partono solo al tocco"], "Atividade": ["Activity", "Actividad", "Activité", "Aktivität", "Attività"], "Lembrete de pausa": ["Break reminder", "Recordatorio de descanso", "Rappel de pause", "Pausenerinnerung", "Promemoria pausa"], "Avisa a cada 60 minutos de uso": ["Reminds you every 60 minutes", "Avisa cada 60 minutos", "Rappel toutes les 60 minutes", "Erinnert alle 60 Minuten", "Avvisa ogni 60 minuti"], "Desafio do dia": ["Daily challenge", "Reto del día", "Défi du jour", "Tagesaufgabe", "Sfida del giorno"], "Veja o desafio de hoje": ["See today's challenge", "Mira el reto de hoy", "Voir le défi du jour", "Heutige Aufgabe ansehen", "Guarda la sfida di oggi"], "Compartilhar perfil": ["Share profile", "Compartir perfil", "Partager le profil", "Profil teilen", "Condividi profilo"], "Envie seu perfil para os amigos": ["Send your profile to friends", "Envía tu perfil a tus amigos", "Envoie ton profil à tes amis", "Sende dein Profil an Freunde", "Invia il profilo agli amici"], "Central de ajuda": ["Help center", "Centro de ayuda", "Centre d’aide", "Hilfecenter", "Centro assistenza"], "Dúvidas sobre o app": ["Questions about the app", "Dudas sobre la app", "Questions sur l’appli", "Fragen zur App", "Domande sull’app"], "Ajuda e suporte": ["Help and support", "Ayuda y soporte", "Aide et assistance", "Hilfe und Support", "Aiuto e assistenza"], "Suporte para criadores": ["Creator support", "Soporte para creadores", "Assistance aux créateurs", "Creator-Support", "Supporto creator"], "Ajuda para quem publica vídeos": ["Help for video creators", "Ayuda para quien publica videos", "Aide pour ceux qui publient", "Hilfe für Video-Ersteller", "Aiuto per chi pubblica"], "Status da conta": ["Account status", "Estado de la cuenta", "État du compte", "Kontostatus", "Stato dell’account"], "Sua conta e seus vídeos": ["Your account and videos", "Tu cuenta y tus videos", "Ton compte et tes vidéos", "Dein Konto und deine Videos", "Il tuo account e i tuoi video"], "Relatar um problema": ["Report a problem", "Informar un problema", "Signaler un problème", "Problem melden", "Segnala un problema"], "Conte o que deu errado": ["Tell us what went wrong", "Cuéntanos qué falló", "Dis-nous ce qui n’a pas marché", "Sag uns, was schiefging", "Dicci cosa non ha funzionato"], "Enviar e-mail": ["Send e-mail", "Enviar correo", "Envoyer un e-mail", "E-Mail senden", "Invia e-mail"], "Sobre": ["About", "Acerca de", "À propos", "Über", "Informazioni"], "Novidades da versão": ["What's new", "Novedades", "Nouveautés", "Neuigkeiten", "Novità"], "Conta e privacidade": ["Account and privacy", "Cuenta y privacidad", "Compte et confidentialité", "Konto und Privatsphäre", "Account e privacy"], "Política de privacidade": ["Privacy policy", "Política de privacidad", "Politique de confidentialité", "Datenschutzerklärung", "Informativa privacy"], "Como usamos seus dados": ["How we use your data", "Cómo usamos tus datos", "Comment nous utilisons vos données", "Wie wir deine Daten nutzen", "Come usiamo i tuoi dati"], "Termos de uso e regras": ["Terms of use and rules", "Términos de uso y reglas", "Conditions d’utilisation et règles", "Nutzungsbedingungen und Regeln", "Termini d’uso e regole"], "Abrir no site": ["Open on website", "Abrir en el sitio", "Ouvrir sur le site", "Auf der Website öffnen", "Apri sul sito"], "Como excluir meus dados": ["How to delete my data", "Cómo borrar mis datos", "Comment supprimer mes données", "So löschst du deine Daten", "Come eliminare i miei dati"], "Remove conta e vídeos para sempre": ["Removes account and videos forever", "Elimina cuenta y videos para siempre", "Supprime compte et vidéos pour toujours", "Entfernt Konto und Videos dauerhaft", "Rimuove account e video per sempre"], "Idioma": ["Language", "Idioma", "Langue", "Sprache", "Lingua"]};
+  var CH="Para você|Seguindo|Seguir|Início|Descobrir|Mensagens|Perfil|Comentar|Comentários|Enviar|Curtir|Cancelar|Fechar|Excluir|Sair|Denunciar|Salvar|Compartilhar|Baixar|Configurações e privacidade|Modo escuro|Idioma|Ajuda e suporte|Sobre|Responder|Histórico|Privacidade e segurança|Liberar espaço|Economizador de dados|Relatar um problema".split("|"),MAIS={"ru": "Для вас|Подписки|Подписаться|Главная|Обзор|Сообщения|Профиль|Комментировать|Комментарии|Отправить|Нравится|Отмена|Закрыть|Удалить|Выйти|Пожаловаться|Сохранить|Поделиться|Скачать|Настройки и конфиденциальность|Тёмный режим|Язык|Помощь и поддержка|О приложении|Ответить|История|Конфиденциальность и безопасность|Освободить место|Экономия трафика|Сообщить о проблеме", "ja": "おすすめ|フォロー中|フォロー|ホーム|見つける|メッセージ|プロフィール|コメントする|コメント|送信|いいね|キャンセル|閉じる|削除|ログアウト|報告|保存|シェア|ダウンロード|設定とプライバシー|ダークモード|言語|ヘルプとサポート|このアプリについて|返信|履歴|プライバシーと安全|空き容量を増やす|データセーバー|問題を報告", "zh": "推荐|已关注|关注|首页|发现|消息|个人主页|评论|评论|发送|赞|取消|关闭|删除|退出|举报|保存|分享|下载|设置与隐私|深色模式|语言|帮助与支持|关于|回复|历史记录|隐私与安全|释放空间|流量节省|报告问题", "ko": "추천|팔로잉|팔로우|홈|탐색|메시지|프로필|댓글 달기|댓글|보내기|좋아요|취소|닫기|삭제|로그아웃|신고|저장|공유|다운로드|설정 및 개인정보|다크 모드|언어|도움말 및 지원|정보|답글|기록|개인정보 및 보안|저장 공간 확보|데이터 절약|문제 신고", "ar": "لك|تتابعهم|متابعة|الرئيسية|اكتشف|الرسائل|الملف الشخصي|تعليق|التعليقات|إرسال|إعجاب|إلغاء|إغلاق|حذف|تسجيل الخروج|إبلاغ|حفظ|مشاركة|تنزيل|الإعدادات والخصوصية|الوضع الداكن|اللغة|المساعدة والدعم|حول|رد|السجل|الخصوصية والأمان|إخلاء مساحة|توفير البيانات|الإبلاغ عن مشكلة", "hi": "आपके लिए|फ़ॉलो कर रहे हैं|फ़ॉलो करें|होम|खोजें|संदेश|प्रोफ़ाइल|टिप्पणी करें|टिप्पणियाँ|भेजें|पसंद|रद्द करें|बंद करें|हटाएँ|लॉग आउट|रिपोर्ट करें|सेव करें|शेयर करें|डाउनलोड|सेटिंग और गोपनीयता|डार्क मोड|भाषा|सहायता और समर्थन|जानकारी|जवाब दें|इतिहास|गोपनीयता और सुरक्षा|जगह खाली करें|डेटा सेवर|समस्या बताएँ", "id": "Untuk Anda|Mengikuti|Ikuti|Beranda|Jelajahi|Pesan|Profil|Komentari|Komentar|Kirim|Suka|Batal|Tutup|Hapus|Keluar|Laporkan|Simpan|Bagikan|Unduh|Pengaturan dan privasi|Mode gelap|Bahasa|Bantuan dan dukungan|Tentang|Balas|Riwayat|Privasi dan keamanan|Kosongkan ruang|Penghemat data|Laporkan masalah", "tr": "Senin için|Takip edilen|Takip et|Ana sayfa|Keşfet|Mesajlar|Profil|Yorum yap|Yorumlar|Gönder|Beğen|İptal|Kapat|Sil|Çıkış yap|Şikayet et|Kaydet|Paylaş|İndir|Ayarlar ve gizlilik|Karanlık mod|Dil|Yardım ve destek|Hakkında|Yanıtla|Geçmiş|Gizlilik ve güvenlik|Yer aç|Veri tasarrufu|Sorun bildir", "pl": "Dla ciebie|Obserwowane|Obserwuj|Start|Odkrywaj|Wiadomości|Profil|Skomentuj|Komentarze|Wyślij|Lubię to|Anuluj|Zamknij|Usuń|Wyloguj|Zgłoś|Zapisz|Udostępnij|Pobierz|Ustawienia i prywatność|Tryb ciemny|Język|Pomoc i wsparcie|Informacje|Odpowiedz|Historia|Prywatność i bezpieczeństwo|Zwolnij miejsce|Oszczędzanie danych|Zgłoś problem", "nl": "Voor jou|Volgend|Volgen|Start|Ontdekken|Berichten|Profiel|Reageren|Reacties|Verzenden|Leuk|Annuleren|Sluiten|Verwijderen|Uitloggen|Rapporteren|Opslaan|Delen|Downloaden|Instellingen en privacy|Donkere modus|Taal|Hulp en ondersteuning|Over|Beantwoorden|Geschiedenis|Privacy en veiligheid|Ruimte vrijmaken|Databesparing|Probleem melden", "vi": "Dành cho bạn|Đang theo dõi|Theo dõi|Trang chủ|Khám phá|Tin nhắn|Hồ sơ|Bình luận|Bình luận|Gửi|Thích|Hủy|Đóng|Xóa|Đăng xuất|Báo cáo|Lưu|Chia sẻ|Tải xuống|Cài đặt và quyền riêng tư|Chế độ tối|Ngôn ngữ|Trợ giúp và hỗ trợ|Giới thiệu|Trả lời|Lịch sử|Quyền riêng tư và an toàn|Giải phóng dung lượng|Tiết kiệm dữ liệu|Báo cáo sự cố"};
+  var COD=["en","es","fr","de","it"];
+  Object.keys(MAIS).forEach(function(c){var v=MAIS[c].split("|");COD.push(c);Object.keys(T).forEach(function(k){var i=CH.indexOf(k);T[k].push(i<0?T[k][0]:v[i])})});
+  var NOMES={pt:"Português",en:"English",es:"Español",fr:"Français",de:"Deutsch",it:"Italiano",ru:"Русский",ja:"日本語",zh:"中文（简体）",ko:"한국어",ar:"العربية",hi:"हिन्दी",id:"Bahasa Indonesia",tr:"Türkçe",pl:"Polski",nl:"Nederlands",vi:"Tiếng Việt"},L="pt";
+  try{L=localStorage.getItem("sp_idioma")||"pt"}catch(e){}
+  if(!NOMES[L])L="pt";
+  /* não traduz o que as pessoas escrevem */
+  var PULA="script,style,textarea,.mrComs,.cMeio,.mrPost h3,.mrCab b,.spIdNao";
+  /* feitos: não traduzir de novo o que já foi traduzido */
+  var feitos=new WeakMap(),memo={},fila=Promise.resolve(),falhou=false;
+  try{memo=JSON.parse(localStorage.getItem("sp_trad_"+L)||"{}")}catch(e){}
+  /* só telas do próprio app: nomes, legendas e mensagens das pessoas ficam como estão */
+  var TELAS="#dlg,#cfgV,#regrasV,#aviso,.mrMenu,.mrTopo,nav";
+  function troca(n,v){feitos.set(n,v);n.nodeValue=v}
+  function um(n){
+    var p=n.parentElement;if(!p||p.closest(PULA))return;
+    var t=n.nodeValue,k=t.trim();if(!k||feitos.get(n)===t)return;
+    if(Object.prototype.hasOwnProperty.call(T,k)){
+      var v=T[k][COD.indexOf(L)];if(v===k)return;
+      p.dataset.pt=k;troca(n,t.replace(k,v));
+      if(!(CH.indexOf(k)<0&&MAIS[L]))return;
+      /* nesses idiomas o dicionário traz inglês: o celular traduz do português */
+      auto(n,p,k,t);return;
+    }
+    if(p.closest(TELAS)&&!p.closest(".cfgSub"))auto(n,p,k,t);
+  }
+  function auto(n,p,k,t){
+    var C=window.Capacitor,Tr=C&&C.Plugins&&C.Plugins.Translation;
+    if(!Tr||falhou||!/[A-Za-zÀ-ú]{2}/.test(k)||k.indexOf("@")>-1)return;
+    var antes=n.nodeValue;
+    function por(v){if(n.nodeValue!==antes)return;p.dataset.pt=k;troca(n,t.replace(k,function(){return v}))}
+    if(memo[k]){por(memo[k]);return}
+    fila=fila.then(async function(){
+      if(falhou)return;
+      try{
+        if(!memo[k]){
+          var r=await Tr.translate({text:k,sourceLanguage:"pt",targetLanguage:L});
+          memo[k]=r.text;
+          try{localStorage.setItem("sp_trad_"+L,JSON.stringify(memo))}catch(e){}
+        }
+        por(memo[k]);
+      }catch(e){falhou=true}
+    });
+  }
+  function tudo(r){
+    if(r.nodeType===3){um(r);return}
+    if(r.nodeType!==1)return;
+    var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))um(n);
+    [r].concat([].slice.call(r.querySelectorAll("[placeholder]"))).forEach(function(x){var k=x.getAttribute("placeholder");if(k&&T[k]){var v=T[k][COD.indexOf(L)];if(v!==k)x.setAttribute("placeholder",v)}});
+  }
+  if(L!=="pt"){
+    document.documentElement.lang=L;tudo(document.body);
+    new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="characterData")um(m.target);else m.addedNodes.forEach(tudo)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  }
+  async function escolher(){
+    var veu=el("div","mrVeu"),f=el("div","mrMenu");veu.dataset.camada="1";
+    veu.onclick=function(e){if(e.target===veu)veu.remove()};
+    Object.keys(NOMES).forEach(function(k){
+      var b=el("button","spIdNao",NOMES[k]+(k===L?"  ✓":""));b.type="button";
+      b.onclick=function(){
+        veu.remove();if(k===L)return;
+        try{localStorage.setItem("sp_idioma",k)}catch(e){aviso("Não foi possível salvar o idioma");return}
+        location.reload();
+      };f.append(b);
+    });
+    var c=el("button","cancela","Cancelar");c.type="button";c.onclick=function(){veu.remove()};
+    f.append(c);veu.append(f);document.body.append(veu);
+  }
+  var antes=montarCfg;
+  montarCfg=function(){
+    antes.apply(this,arguments);
+    var g=document.querySelector("#cfgLista .cfgG");if(!g)return;
+    var b=el("button","cfgR"),tx=el("div","mtx");b.type="button";
+    tx.append(el("strong","","Idioma"),el("small","spIdNao",NOMES[L]));b.append(tx);b.onclick=escolher;g.append(b);
+  };
+})();
+</script>
