@@ -843,6 +843,11 @@ let atual=null;
 /* Banco local do aparelho (IndexedDB): guarda seus vídeos mesmo após fechar o app */
 const bd=new Promise(ok=>{try{const r=indexedDB.open("vev",1);r.onupgradeneeded=()=>r.result.createObjectStore("v",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}});
 async function idb(modo,fn){const d=await bd;if(!d)return;return new Promise(ok=>{const t=d.transaction("v",modo);const r=fn(t.objectStore("v"));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ok()})}
+/* depois que o video esta na nuvem, apaga a copia do celular (o app nao acumula videos) */
+function liberarCopia(v,url){
+  if(!v||!v.blob||!url)return;
+  v.src=hdV(url);delete v.blob;idb("readwrite",s=>s.delete(v.id));salvarVideo(v);
+}
 function salvarVideo(v){
   if(v.blob)idb("readwrite",s=>s.put({id:v.id,autor:"eu",dono:v.dono||pref.uid||"",titulo:v.titulo,blob:v.blob,curt:v.curt,curtiu:v.curtiu,coms:v.coms,criado:v.criado,status:v.status,motivo:v.motivo,cat:v.cat,desafio:v.desafio,cena:v.cena,nuvem:v.nuvem,nuvemId:v.nuvemId}));
   else{pref.est[v.id]={curt:v.curt,curtiu:v.curtiu,coms:v.coms};salvarPref()}
@@ -2243,7 +2248,7 @@ setTimeout(async()=>{try{if(NUVEM_ATIVA&&FIREBASE_ATIVO&&pref.uid&&!document.que
 async function nuvemSincronizarMeus(){
   (await nuvemConsulta([igual("autorUid",pref.uid)])).forEach(s=>{
     const d=s.data||{},l=videos.find(x=>String(x.id)===s.id||x.nuvemId===s.id);
-    if(l){l.autor="eu";l.autorUid=pref.uid;delete l._cache;l.status=d.status||l.status;l.motivo=d.motivo||"";l.nuvem=true;l.nuvemId=s.id;if(l.blob)salvarVideo(l)}
+    if(l){l.autor="eu";l.autorUid=pref.uid;delete l._cache;l.status=d.status||l.status;l.motivo=d.motivo||"";l.nuvem=true;l.nuvemId=s.id;if(l.blob){if(d.url)liberarCopia(l,d.url);else salvarVideo(l)}}
     else videos.push(vCloud(s,true));
   });
 }
@@ -2295,7 +2300,7 @@ async function nuvemEnviar(v){
     if(v.cena){const pf=new FormData();pf.append("file",v.cena.prova);pf.append("upload_preset",CLD_PRESET);pf.append("tags","scrollpop,comprovante,"+pref.uid);
       const pj=await cldEnviar("https://api.cloudinary.com/v1_1/"+CLD_CLOUD+"/auto/upload",pf,()=>{});cena={obra:v.cena.obra,titular:v.cena.titular,prova:pj.secure_url}}
     await FS.setDocument({reference:"videos/"+v.id,data:{...(cena?{cena}:{}),autorUid:pref.uid,autorNome:eu.nome,autorUsuario:eu.user,autorFoto:pref.fotoUrl||"",titulo:v.titulo,cat:v.cat||"Vida cotidiana",status:v.status==="privado"?"privado":"aguardando",path,url,criado:v.criado,curtidas:0,desafio:v.desafio||""}});
-    v.nuvem=true;v.nuvemId=String(v.id);salvarVideo(v);barraEnvio(null);if(v.status==="privado")aviso("Vídeo privado salvo ☁️");else{aviso("Vídeo enviado para aprovação ☁️");premiarEnvio(v)}
+    v.nuvem=true;v.nuvemId=String(v.id);liberarCopia(v,url);barraEnvio(null);if(v.status==="privado")aviso("Vídeo privado salvo ☁️");else{aviso("Vídeo enviado para aprovação ☁️");premiarEnvio(v)}
   }catch(e){barraEnvio(null);aviso("Não deu para enviar agora. O vídeo está salvo e será enviado quando a internet voltar.")}
 }
 async function nuvemExcluir(v){
