@@ -2264,8 +2264,33 @@ async function nuvemCarregarFeed(){
     if(videos.some(x=>String(x.id)==="c"+s.id))return;
     videos.push(vCloud(s,false));
   });
+  if(spCursor===null&&lista.length)spCursor=(lista[lista.length-1].data||{}).criado;
   try{localStorage.setItem(FEED_CACHE,JSON.stringify(lista.slice(0,30).map(s=>({id:s.id,data:s.data}))))}catch(e){}
 }
+/* ===== FEED SEM FIM: busca os proximos videos quando a pessoa chega perto do final ===== */
+let spCursor=null,spFim=false,spBuscando=false,spEspera=0;
+async function maisVideos(){
+  if(!NUVEM_ATIVA||spBuscando||spFim||!spCursor||busca||Date.now()<spEspera)return;
+  spBuscando=true;
+  try{
+    /* ate 3 paginas, caso a aba atual nao mostre nenhum video de uma delas */
+    for(let p=0,novos=0;p<3&&!novos&&!spFim;p++){
+      const lista=await nuvemConsulta([igual("status","aprovado"),{type:"where",fieldPath:"criado",opStr:"<",value:spCursor}],"criado",30);
+      if(!lista.length){spFim=true;break}
+      spCursor=(lista[lista.length-1].data||{}).criado;
+      const f=$("#feed");
+      lista.forEach(s=>{
+        if((s.data||{}).autorUid===pref.uid||videos.some(x=>x.nuvemId===s.id||String(x.id)==="c"+s.id))return;
+        const v=vCloud(s,false);videos.push(v);
+        if(pref.ocultos.includes(v.id)||pref.bloq.includes(v.autor)||(pref.bloqUid||{})[v.autorUid]||(pref.silen||{})[v.autorUid]||!passaFiltro(v)||!livre(v))return;
+        const vazio=f.querySelector(".vazio");if(vazio)vazio.remove();
+        const c=criarCartao(v);f.append(c);obs.observe(c);novos++;
+      });
+    }
+  }catch(e){spEspera=Date.now()+15000}
+  finally{spBuscando=false}
+}
+["scroll","touchend"].forEach(n=>$("#feed").addEventListener(n,()=>{const f=$("#feed");if(f.scrollHeight-f.scrollTop-f.clientHeight<f.clientHeight*3)maisVideos()},{passive:true}));
 async function nuvemPendentesAdm(){
   if(!NUVEM_ATIVA)return;
   try{(await nuvemConsulta([igual("status","aguardando")])).forEach(s=>{if(!videos.some(x=>String(x.id)==="c"+s.id||x.nuvemId===s.id||String(x.id)===s.id))videos.push(vCloud(s,(s.data||{}).autorUid===pref.uid))})}catch(e){}
@@ -3033,6 +3058,9 @@ function montarAdm(){
   const pub=videos.filter(v=>v.autor==="eu"&&v.status==="aprovado");
   $("#admRes").textContent=pend.length+" aguardando · "+pub.length+" publicados · "+(pref.denuncias||[]).length+" denúncias";
   const l=$("#admLista");l.innerHTML="";
+  /* botao so do administrador: fecha o app de proposito para testar o Crashlytics */
+  const CL=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.FirebaseCrashlytics;
+  if(CL){const t=el("button","btn s","🧪 Testar relatório de erros");t.onclick=async()=>{const r=await dialogo({t:"Fechar o app de propósito?",p:"Serve só para testar o Crashlytics. Depois abra o app de novo.",botoes:[["Cancelar",0],["Fechar agora",1,"p"]]});if(r.val)CL.crash({message:"Teste do ScrollPop"})};l.append(t)}
   if(!pend.length)l.append(el("div","dica","Nenhum vídeo aguardando aprovação."));
   pend.forEach(v=>{
     const d=el("div","adm");
