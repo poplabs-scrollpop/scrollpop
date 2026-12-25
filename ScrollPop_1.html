@@ -1250,11 +1250,11 @@ function _umaCapa(x,src,fim){var t=document.createElement("video"),ok=false,fech
     t.onloadeddata=function(){try{t.currentTime=Math.min(.5,(t.duration||1)/2)}catch(e){fecha()}};
     t.onseeked=function(){try{var w=240,h=Math.round(w*(t.videoHeight||16)/(t.videoWidth||9)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(t,0,0,w,h);var u=c.toDataURL("image/jpeg",.72);if(u.length>3000)x.poster=u}catch(e){}fecha()};
     t.onerror=fecha;setTimeout(fecha,9000);t.src=src}catch(e){fecha()}}
-function miniatura(v){var x=el("video"),src=v.src||"";x.muted=true;x.preload="metadata";x.setAttribute("playsinline","");
+function miniatura(v){var x=el("video"),src=v.src||"";x.muted=true;x.preload="none";x.setAttribute("playsinline","");
+  /* miniatura nunca carrega o video inteiro: so uma imagem (poucos videos abertos = app nao fecha) */
   var pu=capaCld(src,"so_0,w_540,h_720,c_fill,q_auto:good");
-  if(pu){var im=new Image();im.onload=function(){x.poster=pu};im.onerror=function(){x.src=src+"#t=0.5"};im.src=pu;return x}
-  capaDoVideo(x,src);
-  x.src=src+"#t=0.5";return x}
+  if(pu){var im=new Image();im.onload=function(){x.poster=pu};im.onerror=function(){capaDoVideo(x,src)};im.src=pu;return x}
+  capaDoVideo(x,src);return x}
 function montarDesc(){
   const ch=$("#chips");ch.innerHTML="";
   ["Todas",...CATS].forEach(c=>{const b=el("button","chip"+(c===catSel?" on":""),c);b.onclick=()=>{catSel=c;montarDesc()};ch.append(b)});
