@@ -60,7 +60,7 @@ jobs:
           if [ -f icone.png ]; then cp icone.png build/assets/icon-only.png; fi
           cd build
           npm init -y > /dev/null
-          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase@12 @capacitor-community/admob@8 @capacitor/share@8 @capacitor/browser@8 @capacitor-community/media@9
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase@12 @capacitor-community/admob@8 @capacitor/share@8 @capacitor/browser@8 @capacitor-community/media@9 @capacitor-firebase/crashlytics@8
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.poplabs.scrollpop",
@@ -92,6 +92,10 @@ jobs:
       - name: Firebase, anuncios e permissoes
         run: |
           cp google-services.json build/android/app/google-services.json
+          # Crashlytics: relatorio de quando o app fecha sozinho
+          sed -i "/classpath 'com.google.gms:google-services/a\\        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.6'" build/android/build.gradle
+          printf "\napply plugin: 'com.google.firebase.crashlytics'\n" >> build/android/app/build.gradle
+          grep -q firebase-crashlytics-gradle build/android/build.gradle || { echo "ERRO: nao consegui ligar o Crashlytics"; exit 1; }
           M=build/android/app/src/main/AndroidManifest.xml
           sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>#" $M
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <application#' $M
