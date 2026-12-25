@@ -60,7 +60,7 @@ jobs:
           if [ -f icone.png ]; then cp icone.png build/assets/icon-only.png; fi
           cd build
           npm init -y > /dev/null
-          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase@12 @capacitor-community/admob@8 @capacitor/share@8 @capacitor/browser@8 @capacitor-community/media@9 @capacitor-firebase/crashlytics@8 @capacitor-community/screen-brightness@8
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor-firebase/authentication@8 @capacitor-firebase/firestore@8 firebase@12 @capacitor-community/admob@8 @capacitor/share@8 @capacitor/browser@8 @capacitor-community/media@9 @capacitor-firebase/crashlytics@8 @capacitor-community/screen-brightness@8 @capacitor-mlkit/translation@8
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.poplabs.scrollpop",
