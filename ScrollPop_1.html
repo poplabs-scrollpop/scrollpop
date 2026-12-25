@@ -858,11 +858,36 @@ function excluir(v){nuvemExcluir(v);
   videos=videos.filter(x=>x!==v);
   montarPerfil();montarFeed();aviso("Vídeo excluído");
 }
+/* janelas de ajuda, suporte, conta e problema com visual de app */
+function folhaPro(d,t,p,i){
+  const cx=$("#dP"),tipo={"Central de ajuda":"ajuda","Suporte para criadores":"criador","Status da conta":"status","Relatar um problema":"problema"}[t];
+  d.classList.toggle("pro",!!tipo);if(!tipo)return;
+  cx.textContent="";cx.style.display="";
+  const item=(tit,txt)=>{const x=el("details","pItem");x.append(el("summary","",tit),el("div","",txt));cx.append(x)};
+  const linha=(r,v)=>{const x=el("div","pLinha");x.append(el("span","",r),el("b","",v));cx.append(x)};
+  if(tipo==="ajuda"){
+    item("Quando meu vídeo aparece?","Vídeos novos passam por aprovação antes de aparecer.");
+    item("Como denunciar ou bloquear?","Use os três pontinhos do vídeo.");
+    item("Como ver sem internet?","Baixe os vídeos em Vídeos off-line.");
+    item("Como excluir ou esconder um vídeo?","No seu perfil, toque no × do vídeo.");
+  }else if(tipo==="criador"){
+    item("Aprovação","Vídeos novos passam por aprovação antes de aparecer.");
+    item("Conteúdo","Publique só o que é seu e siga as regras da comunidade.");
+    linha("E-mail",EMAIL_CONTATO);
+  }else if(tipo==="status"){
+    p.split("\n").filter(Boolean).forEach(l=>{const k=l.indexOf(": ");if(k<0)cx.append(el("div","pNota",l));else linha(l.slice(0,k),l.slice(k+2))});
+  }else{
+    cx.append(el("div","pNota",p));
+    const ta=el("textarea","pTexto");ta.maxLength=500;ta.rows=4;ta.placeholder="Descreva o problema…";ta.oninput=()=>{i.value=ta.value};cx.append(ta);
+    i.style.display="none";setTimeout(()=>ta.focus(),60);
+  }
+}
 function dialogo({t,p="",campo=null,tipo="text",botoes}){
   return new Promise(ok=>{
     const d=$("#dlg"),i=$("#dI"),b=$("#dB");
     $("#dT").textContent=t;$("#dP").textContent=p;$("#dP").style.display=p?"":"none";
     i.type=tipo;i.style.display=campo===null?"none":"";if(campo!==null)i.value=campo;
+    folhaPro(d,t,p,i);
     b.innerHTML="";
     const fim=r=>{d.classList.remove("on");ok(r)};
     botoes.forEach(([rot,val,cls])=>{const x=el("button","btn "+(cls||"s"),rot);x.onclick=()=>fim({val,txt:i.value});b.append(x)});
@@ -1703,7 +1728,11 @@ function voltarTela(){if(window.spFecharTopo&&window.spFecharTopo())return true;
   /* só sai se a pessoa confirmar, para não fechar sem querer */
   dialogo({t:"Sair do ScrollPop?",p:"Você quer mesmo fechar o aplicativo?",botoes:[["Continuar no app",0,"p"],["Sair",1]]}).then(q=>{if(q.val){try{window.Capacitor.Plugins.App.exitApp()}catch(e){}}});
 }
-function erroAmigavel(){const t=Date.now();if(t-ultErro>5000){ultErro=t;aviso("Ops! Algo deu errado. Tente de novo.")}}
+/* durante a troca de conta, o erro é só registrado, sem assustar a pessoa */
+let trocaAte=0;try{if(sessionStorage.getItem("sp_troca")||sessionStorage.getItem("sp_boas"))trocaAte=Date.now()+12000}catch(e){}
+function erroAmigavel(ev){const t=Date.now();
+  if(window.__trocando||t<trocaAte){try{const x=ev&&(ev.reason||ev.error||ev.message);localStorage.setItem("sp_erro_troca",String(x&&(x.message||x)).slice(0,200)+(ev&&ev.lineno?" (linha "+ev.lineno+")":""))}catch(e){}return}
+  if(t-ultErro>5000){ultErro=t;aviso("Ops! Algo deu errado. Tente de novo.")}}
 const TEMAS={oceano:["Oceano","#6C9BE8","#B7A4F2"],aurora:["Aurora","#7F6BE8","#F29BD1"],sol:["Pôr do sol","#F0714B","#FFC26B"],menta:["Menta","#25A787","#7FB8F5"],framboesa:["Framboesa","#E04F85","#FF9FB7"]};
 function aplicarCor(k){k=TEMAS[k]?k:"oceano";document.documentElement.dataset.cor=k;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=TEMAS[k][1]}
 const VERSAO="1.0.0";
@@ -3126,6 +3155,7 @@ $("#cOk").onclick=async()=>{
 $("#sair").onclick=async()=>{
   const q=await dialogo({t:"Sair da conta?",p:"Seus vídeos continuam salvos neste aparelho.",botoes:[["Cancelar",0],["Sair",1,"p"]]});
   if(q.val){
+    trocaAte=Date.now()+15000;
     if(window.spSalvarTudo){aviso("Salvando sua conta…");await Promise.race([spSalvarTudo(),new Promise(r=>setTimeout(r,6000))])}
     if(FIREBASE_ATIVO){try{await FB.signOut()}catch(e){}}
     /* guarda esta conta e deixa o aparelho limpo, para a próxima conta não herdar nome, @, bio e avatar */
@@ -3378,11 +3408,11 @@ var RE=new RegExp('('+Object.keys(M).join('|')+')\uFE0F?','g');
 function mk(k){var s=document.createElement('span');s.className='ic';s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+P[M[k]]+'</svg>';return s}
 var SKIP={OPTION:1,TITLE:1,SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1};
 function fix(n){
- if(n.nodeType===3){var p=n.parentNode;if(!p||SKIP[p.nodeName]||!RE.test(n.nodeValue)){RE.lastIndex=0;return}RE.lastIndex=0;
+ if(n.nodeType===3){var p=n.parentNode;if(!p||SKIP[p.nodeName]||(p.closest&&p.closest('#cEmo,.cE'))||!RE.test(n.nodeValue)){RE.lastIndex=0;return}RE.lastIndex=0;
   var t=n.nodeValue,f=document.createDocumentFragment(),i=0,m;
   while((m=RE.exec(t))){if(m.index>i)f.appendChild(document.createTextNode(t.slice(i,m.index)));f.appendChild(mk(m[1]));i=m.index+m[0].length}
   if(i<t.length)f.appendChild(document.createTextNode(t.slice(i)));p.replaceChild(f,n);return}
- if(n.nodeType===1&&!SKIP[n.nodeName]){var c=Array.prototype.slice.call(n.childNodes);for(var j=0;j<c.length;j++)fix(c[j])}
+ if(n.nodeType===1&&!SKIP[n.nodeName]&&!(n.closest&&n.closest('#cEmo,.cE'))){var c=Array.prototype.slice.call(n.childNodes);for(var j=0;j<c.length;j++)fix(c[j])}
 }
 function go(){fix(document.body)}
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')fix(m.target);else m.addedNodes.forEach(fix)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
@@ -5113,6 +5143,7 @@ nav button{font-size:11.5px}
     r.push("Versão: "+(typeof VERSAO!=="undefined"?VERSAO:"?"));
     r.push("Aviso do Firebase: "+(pref.fcm?"registrado ("+pref.fcm.slice(0,10)+"…)":"ainda sem código"));
     if(ultErro)r.push("Último erro: "+ultErro);
+    try{const et=localStorage.getItem("sp_erro_troca");if(et)r.push("Erro na troca de conta: "+et)}catch(e){}
     return r.join("\n");
   }
   async function testar(){
@@ -6578,6 +6609,43 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
   const b=el("button","","Mural");b.type="button";b.onclick=e=>{e.stopPropagation();abrir()};abas.prepend(b);
 })();
 </script>
+<style>/* comentários com acabamento de app */
+:is(#folha,.mrF)::before{content:"";flex:none;display:block;width:38px;height:4px;border-radius:9px;background:rgba(128,128,128,.35);margin:8px auto 0}
+:is(#folha,.mrF) h3{font-size:14px;font-weight:700;padding-bottom:10px;border-bottom:1px solid rgba(128,128,128,.16)}
+:is(#folha,.mrF) .com{padding-top:12px;padding-bottom:6px;gap:12px}
+:is(#folha,.mrF) .cCur{font-size:0!important;min-width:36px;min-height:36px}
+:is(#folha,.mrF) .cCur::before{content:"";display:block;width:19px;height:19px;margin:auto;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2020s-8-4.800-8-11a4.500%204.500%200%200%201%208-2.800A4.500%204.500%200%200%201%2020%209c0%206.200-8%2011-8%2011z%27/%3E%3C/svg%3E") center/contain no-repeat}
+:is(#folha,.mrF) .cCur.on::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2020s-8-4.800-8-11a4.500%204.500%200%200%201%208-2.800A4.500%204.500%200%200%201%2020%209c0%206.200-8%2011-8%2011z%27/%3E%3C/svg%3E")}
+:is(#cEmo,.cE){justify-content:space-around;align-items:center;padding:8px 8px}
+:is(#cEmo,.cE) button{font-size:26px;line-height:1;min-width:40px;min-height:40px;border-radius:50%}
+:is(#cEmo,.cE) button:active{background:rgba(128,128,128,.16);transform:scale(1.15)}
+:is(#folha,.mrF) :is(#cEnv,.cEnv){font-size:0!important}
+:is(#folha,.mrF) :is(#cEnv,.cEnv)::before{content:"";display:block;width:20px;height:20px;margin:auto;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M21%203L10%2014M21%203l-7%2018-4-7-7-4z%27/%3E%3C/svg%3E") center/contain no-repeat}
+:is(#folha,.mrF) .novocom:has(input:placeholder-shown) :is(#cEnv,.cEnv),:is(#folha,.mrF) div:has(>input:placeholder-shown)>.cEnv{opacity:.4}
+</style>
+<style>
+#dlg.pro{align-items:flex-end!important;padding:0!important}
+#dlg.pro .caixa{width:100%!important;max-width:520px!important;margin:0 auto!important;border-radius:22px 22px 0 0!important;text-align:left;max-height:85vh;overflow:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+#dlg.pro .caixa::before{content:"";display:block;width:38px;height:4px;border-radius:9px;background:rgba(128,128,128,.35);margin:9px auto 0}
+#dlg.pro #dT{text-align:center;font-size:17px;padding:12px 16px;margin:0;border-bottom:1px solid rgba(128,128,128,.16)}
+#dlg.pro #dP{white-space:normal;text-align:left;margin:0;padding:6px 18px 12px}
+#dlg.pro .pItem{border-bottom:1px solid rgba(128,128,128,.14)}
+#dlg.pro summary{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:15px 0;font-size:15px;font-weight:600;cursor:pointer}
+#dlg.pro summary::after{content:"›";opacity:.5;font-size:20px;line-height:1}
+#dlg.pro details[open] summary::after{transform:rotate(90deg)}
+#dlg.pro details>div{padding:0 0 14px;opacity:.75;line-height:1.45}
+#dlg.pro .pLinha{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(128,128,128,.14);font-size:14.5px;flex-wrap:wrap}
+#dlg.pro .pLinha b{margin-left:auto;overflow-wrap:anywhere}
+#dlg.pro .pNota{padding:12px 0;opacity:.75;line-height:1.45}
+#dlg.pro .pTexto{width:100%;box-sizing:border-box;border:0;border-radius:14px;background:rgba(128,128,128,.13);color:inherit;font:inherit;padding:14px;resize:none}
+#dlg.pro #dB{display:flex;flex-direction:column-reverse;gap:8px;padding:8px 16px 16px;border:0}
+#dlg.pro #dB button{width:100%;min-height:48px;border:0!important;border-radius:14px!important;background:rgba(128,128,128,.13);font-weight:700}
+#dlg.pro #dB button.p{background:#4279F7!important;color:#fff!important}
+</style>
+<style>/* coração curtido: vermelho vivo */
+html body .ac.on span.b{color:#FF0022!important}
+html body .ac.on span.b svg,html body .ac.on span.b svg *{fill:#FF0022!important;stroke:#FF0022!important}
+</style>
 </body>
 </html>
 
@@ -7364,12 +7432,12 @@ html .mAt button{font-size:14px!important}
     var antes=n.nodeValue;
     traduz(k,function(v){if(n.nodeValue!==antes)return;p.dataset.pt=k;troca(n,t.replace(k,function(){return v}))});
   }
-  var G={"Complete seu perfil": ["Complete your profile", "Completa tu perfil", "Complétez votre profil", "Vervollständige dein Profil", "Completa il tuo profilo"], "+ escolher um avatar": ["+ choose an avatar", "+ elegir un avatar", "+ choisir un avatar", "+ Avatar wählen", "+ scegli un avatar"], "+ escrever sua bio": ["+ write your bio", "+ escribir tu bio", "+ écrire votre bio", "+ Bio schreiben", "+ scrivi la tua bio"], "+ enviar 1 vídeo": ["+ upload 1 video", "+ subir 1 video", "+ publier 1 vidéo", "+ 1 Video hochladen", "+ carica 1 video"], "+ seguir 1 criador": ["+ follow 1 creator", "+ seguir 1 creador", "+ suivre 1 créateur", "+ 1 Creator folgen", "+ segui 1 creator"], "Curtidas": ["Likes", "Me gusta", "J’aime", "Likes", "Mi piace"], "Vivi": ["Vivi", "Vivi", "Vivi", "Vivi", "Vivi"], "Brilhos": ["Sparkles", "Brillos", "Éclats", "Funken", "Scintille"], "Sequência": ["Streak", "Racha", "Série", "Serie", "Serie"], "Carteira de Brilhos": ["Sparkle wallet", "Cartera de Brillos", "Portefeuille d’Éclats", "Funken-Wallet", "Portafoglio Scintille"], "Toque para conversar": ["Tap to chat", "Toca para chatear", "Touchez pour discuter", "Zum Chatten tippen", "Tocca per chattare"]};
+  var G={"Contando a vida em pequenos vídeos.": ["Sharing life in short videos.", "Contando la vida en pequeños videos.", "Raconter la vie en petites vidéos.", "Das Leben in kurzen Videos.", "Raccontare la vita in piccoli video."], "Complete seu perfil": ["Complete your profile", "Completa tu perfil", "Complétez votre profil", "Vervollständige dein Profil", "Completa il tuo profilo"], "+ escolher um avatar": ["+ choose an avatar", "+ elegir un avatar", "+ choisir un avatar", "+ Avatar wählen", "+ scegli un avatar"], "+ escrever sua bio": ["+ write your bio", "+ escribir tu bio", "+ écrire votre bio", "+ Bio schreiben", "+ scrivi la tua bio"], "+ enviar 1 vídeo": ["+ upload 1 video", "+ subir 1 video", "+ publier 1 vidéo", "+ 1 Video hochladen", "+ carica 1 video"], "+ seguir 1 criador": ["+ follow 1 creator", "+ seguir 1 creador", "+ suivre 1 créateur", "+ 1 Creator folgen", "+ segui 1 creator"], "Curtidas": ["Likes", "Me gusta", "J’aime", "Likes", "Mi piace"], "Vivi": ["Vivi", "Vivi", "Vivi", "Vivi", "Vivi"], "Brilhos": ["Sparkles", "Brillos", "Éclats", "Funken", "Scintille"], "Sequência": ["Streak", "Racha", "Série", "Serie", "Serie"], "Carteira de Brilhos": ["Sparkle wallet", "Cartera de Brillos", "Portefeuille d’Éclats", "Funken-Wallet", "Portafoglio Scintille"], "Toque para conversar": ["Tap to chat", "Toca para chatear", "Touchez pour discuter", "Zum Chatten tippen", "Tocca per chattare"]};
   /* textos com número: en, es, fr, de, it */
   var R=[
     [/^há (\d+) (min|h|d)$/,["$1 $2 ago","hace $1 $2","il y a $1 $2","vor $1 $2","$1 $2 fa"]],
     [/^(\d+) dias?$/,["$1 day|$1 days","$1 día|$1 días","$1 jour|$1 jours","$1 Tag|$1 Tage","$1 giorno|$1 giorni"]],
-    [/^([^A-Za-z0-9]*)Missão cumprida!( \+\d+ XP)?$/,["$1Mission complete!$2","$1¡Misión cumplida!$2","$1Mission accomplie !$2","$1Mission erfüllt!$2","$1Missione completata!$2"]],
+    [/^([^A-Za-z0-9]*)Missão cumprida!?( \+\d+ XP)?$/,["$1Mission complete!$2","$1¡Misión cumplida!$2","$1Mission accomplie !$2","$1Mission erfüllt!$2","$1Missione completata!$2"]],
     [/^Vivi: (\d+) missões esperando por você hoje\. Bora\?$/,["Vivi: $1 missions waiting for you today. Ready?","Vivi: $1 misiones te esperan hoy. ¿Vamos?","Vivi : $1 missions vous attendent aujourd’hui. On y va ?","Vivi: Heute warten $1 Missionen auf dich. Los?","Vivi: $1 missioni ti aspettano oggi. Andiamo?"]],
     [/^([^A-Za-z0-9+]*)(\+\d+) Brilhos · Participou do Desafio do dia$/,["$1$2 Sparkles · Joined the Daily Challenge","$1$2 Brillos · Participaste en el Desafío del día","$1$2 Éclats · Défi du jour relevé","$1$2 Funken · Bei der Tages-Challenge mitgemacht","$1$2 Scintille · Sfida del giorno completata"]]
   ];
@@ -7396,8 +7464,11 @@ html .mAt button{font-size:14px!important}
   }
   if(L!=="pt")window.spT("Toque na foto para ampliar").then(function(v){var st=document.createElement("style");st.textContent="#edit .fotoEd::after{content:"+JSON.stringify(v)+"!important}";document.head.append(st)});
   function um(n){
-    var p=n.parentElement;if(!p||p.closest(PULA))return;
-    var t=n.nodeValue,k=t.trim();if(!k||feitos.get(n)===t||daPessoa(k))return;
+    var p=n.parentElement;if(!p||(p.closest(PULA)&&!(p.id==="pBio"&&n.nodeValue.trim()==="Contando a vida em pequenos vídeos.")))return;
+    var t=n.nodeValue,k=t.trim();
+    /* a bio padrão é texto do app, não da pessoa */
+    if(k==="Contando a vida em pequenos vídeos."){window.spT(k).then(function(v){if(n.nodeValue===t&&v!==k)troca(n,v)});return}
+    if(!k||feitos.get(n)===t||daPessoa(k))return;
     var g=fixo(k);
     if(g!==null){if(g!==k){p.dataset.pt=k;troca(n,t.replace(k,function(){return g}))}return}
     if(Object.prototype.hasOwnProperty.call(T,k)){
