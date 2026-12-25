@@ -6308,6 +6308,7 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
 .mrNum{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px}
 .mrBolas{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 0 4px;background:var(--fundo)}.mrBolas i{width:6px;height:6px;border-radius:50%;background:rgba(128,128,128,.5)}.mrBolas i.on{background:#4f7fe0}
 .mrResumo{display:flex;align-items:center}.mrResumo i{display:grid;place-items:center;width:20px;height:20px;margin-right:-4px;border-radius:50%;box-shadow:0 0 0 2px var(--fundo);font-style:normal;font-size:18px;line-height:1;position:relative}.mrResumo i:nth-child(1){z-index:3}.mrResumo i:nth-child(2){z-index:2}.mrResumo i.r-curtir{background:#1877f2;font-size:11px}.mrResumo i.r-amei{background:#f0335a;color:#fff;font-size:13px}.mrResumo b{margin-left:10px;font-weight:400}
+.mrSegura,.mrSegura *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mrMenu.mrReacoes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-top:16px}.mrMenu.mrReacoes button{display:flex;flex-direction:column;align-items:center;gap:4px;width:22%;padding:8px 0;text-align:center;font-size:13px;border-radius:14px}.mrReacoes button i{font-style:normal;font-size:40px;line-height:1.2}.mrReacoes button.on{background:rgba(79,127,224,.22)}.mrEmo{font-style:normal;font-size:20px}
 .mrAc{display:flex;gap:18px;margin-top:6px}
 .mrAc button{display:flex;align-items:center;gap:6px;min-width:32px;min-height:44px;padding:0;background:none;color:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -6428,7 +6429,7 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
       }catch(e){aviso("Não deu certo. Tente de novo.")}
       gravando=false;pintar();
     };
-    const pop=acao("pop","Pop",async()=>{
+    const abrirReacoes=async()=>{
       if(await precisaConta("Para dar um Pop você precisa de uma conta."))return;
       const veu=el("div","mrVeu"),f=el("div","mrMenu mrReacoes");veu.dataset.camada="1";
       veu.onclick=ev=>{if(ev.target===veu)veu.remove()};
@@ -6437,7 +6438,23 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
         b.append(el("i","",emoji),el("span","",nome));f.append(b);
       });
       veu.append(f);document.body.append(veu);
+    };
+    /* toque rápido: curte ou tira; segurar: abre as reações */
+    let espera=0,segurou=false,x0=0,y0=0;
+    const pop=acao("pop","Pop",async()=>{
+      if(segurou){segurou=false;return}
+      if(await precisaConta("Para dar um Pop você precisa de uma conta."))return;
+      await reagir(meuPop?minha:"curtir");
     });
+    const solta=()=>clearTimeout(espera);
+    pop.classList.add("mrSegura");
+    pop.addEventListener("pointerdown",ev=>{
+      segurou=false;x0=ev.clientX;y0=ev.clientY;solta();
+      espera=setTimeout(()=>{segurou=true;if(navigator.vibrate)navigator.vibrate(25);abrirReacoes()},450);
+    });
+    pop.addEventListener("pointermove",ev=>{if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>10)solta()});
+    ["pointerup","pointercancel","pointerleave"].forEach(t=>pop.addEventListener(t,solta));
+    pop.addEventListener("contextmenu",ev=>ev.preventDefault());
     let envios=0;
     const stats=el("div","mrStats"),sp=el("span"),sc=botao("",()=>abrirPainel());stats.append(sp,sc);
     const totais=()=>{const tipos=[...new Set((meuPop?[minha]:[]).concat(outras))].slice(0,3);sp.textContent="";sp.className="mrResumo";if(n){(tipos.length?tipos:["curtir"]).forEach(k=>sp.append(el("i","r-"+k,k==="amei"?"♥":reacao(k)[1])));sp.append(el("b","",fmtN(n)))}sc.textContent=lidos.length?lidos.length+(lidos.length===1?" comentário":" comentários"):"";stats.style.display=n||lidos.length?"":"none"};
@@ -7299,48 +7316,69 @@ html .mAt button{font-size:14px!important}
   try{L=localStorage.getItem("sp_idioma")||"pt"}catch(e){}
   if(!NOMES[L])L="pt";
   /* não traduz o que as pessoas escrevem */
-  var PULA="script,style,textarea,.mrComs,.cMeio,.mrPost h3,.mrCab b,.spIdNao";
+  var PULA="script,style,textarea,.mrComs,.cMeio>b,.cMeio>p,.com>p,.mrPost h3,.mrCab b,.titulo,.dmB span,.dmQ,#dmResp span,#pNome,#pUser,#pBio,.cfgSub strong,.spIdNao";
   /* feitos: não traduzir de novo o que já foi traduzido */
   var feitos=new WeakMap(),memo={},fila=Promise.resolve(),falhou=false;
   try{memo=JSON.parse(localStorage.getItem("sp_trad_"+L)||"{}")}catch(e){}
-  /* só telas do próprio app: nomes, legendas e mensagens das pessoas ficam como estão */
-  var TELAS="#dlg,#cfgV,#regrasV,#aviso,.mrMenu,.mrTopo,nav";
   function troca(n,v){feitos.set(n,v);n.nodeValue=v}
-  function um(n){
-    var p=n.parentElement;if(!p||p.closest(PULA))return;
-    var t=n.nodeValue,k=t.trim();if(!k||feitos.get(n)===t)return;
-    if(Object.prototype.hasOwnProperty.call(T,k)){
-      var v=T[k][COD.indexOf(L)];if(v===k)return;
-      p.dataset.pt=k;troca(n,t.replace(k,v));
-      if(!(CH.indexOf(k)<0&&MAIS[L]))return;
-      /* nesses idiomas o dicionário traz inglês: o celular traduz do português */
-      auto(n,p,k,t);return;
-    }
-    if(p.closest(TELAS)&&!p.closest(".cfgSub"))auto(n,p,k,t);
+  /* nomes, títulos e bio das pessoas ficam como foram escritos */
+  function daPessoa(k){
+    try{
+      if(k===eu.nome||k===eu.user||k===eu.bio)return true;
+      return videos.some(function(v){return k===v.titulo||(v.autor!=="eu"&&k===v.autor)||k===v.autorNome});
+    }catch(e){return false}
   }
-  function auto(n,p,k,t){
+  var fonte=null;
+  function doApp(k){
+    if(fonte===null)fonte=[].map.call(document.querySelectorAll("script:not([src])"),function(x){return x.textContent}).join("\n");
+    return fonte.indexOf('"'+k+'"')>-1;
+  }
+  var avisou={};
+  function avisa(chave,texto){if(avisou[chave])return;avisou[chave]=1;try{aviso(texto)}catch(e){}}
+  function traduz(k,por){
+    if(!/[A-Za-zÀ-ú]{2}/.test(k)||k.indexOf("@")>-1||k==="ScrollPop"||k==="Carregando…"||daPessoa(k))return;
     var C=window.Capacitor,Tr=C&&C.Plugins&&C.Plugins.Translation;
-    if(!Tr||falhou||!/[A-Za-zÀ-ú]{2}/.test(k)||k.indexOf("@")>-1)return;
-    var antes=n.nodeValue;
-    function por(v){if(n.nodeValue!==antes)return;p.dataset.pt=k;troca(n,t.replace(k,function(){return v}))}
     if(memo[k]){por(memo[k]);return}
+    if(!Tr){avisa("sem","Tradutor do celular não encontrado nesta versão");return}
     fila=fila.then(async function(){
       if(falhou)return;
       try{
         if(!memo[k]){
+          avisa("baixa","Preparando o idioma, aguarde…");
           var r=await Tr.translate({text:k,sourceLanguage:"pt",targetLanguage:L});
           memo[k]=r.text;
           try{localStorage.setItem("sp_trad_"+L,JSON.stringify(memo))}catch(e){}
         }
         por(memo[k]);
-      }catch(e){falhou=true}
+      }catch(e){
+        falhou=true;setTimeout(function(){falhou=false},20000);
+        avisou.erro=0;avisa("erro","Não deu para traduzir: "+String(e&&e.message||e).slice(0,120));
+      }
     });
+  }
+  function auto(n,p,k,t){
+    var antes=n.nodeValue;
+    traduz(k,function(v){if(n.nodeValue!==antes)return;p.dataset.pt=k;troca(n,t.replace(k,function(){return v}))});
+  }
+  function um(n){
+    var p=n.parentElement;if(!p||p.closest(PULA))return;
+    var t=n.nodeValue,k=t.trim();if(!k||feitos.get(n)===t||daPessoa(k))return;
+    if(Object.prototype.hasOwnProperty.call(T,k)){
+      var v=T[k][COD.indexOf(L)];if(v===k)return;
+      p.dataset.pt=k;troca(n,t.replace(k,v));
+      /* nesses idiomas o dicionário traz inglês: o celular traduz do português */
+      if(CH.indexOf(k)<0&&MAIS[L])auto(n,p,k,t);
+      return;
+    }
+    /* na prévia das conversas, só os avisos do próprio app */
+    if(p.closest(".cvP")&&!doApp(k))return;
+    auto(n,p,k,t);
   }
   function tudo(r){
     if(r.nodeType===3){um(r);return}
     if(r.nodeType!==1)return;
     var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))um(n);
-    [r].concat([].slice.call(r.querySelectorAll("[placeholder]"))).forEach(function(x){var k=x.getAttribute("placeholder");if(k&&T[k]){var v=T[k][COD.indexOf(L)];if(v!==k)x.setAttribute("placeholder",v)}});
+    [r].concat([].slice.call(r.querySelectorAll("[placeholder]"))).forEach(function(x){var k=x.getAttribute("placeholder");if(!k||x.dataset.ph===k)return;var por=function(v){x.dataset.ph=v;x.setAttribute("placeholder",v)};if(T[k])por(T[k][COD.indexOf(L)]);else traduz(k,por)});
   }
   if(L!=="pt"){
     document.documentElement.lang=L;tudo(document.body);
