@@ -6209,9 +6209,9 @@ setInterval(()=>{if(atualV==="recV"&&!recSel&&!atual&&!document.hidden)lista()},
 /* ===== Lupa das Mensagens: folha "Começar conversa" ===== */
 async function puxarConversa(){
   if(!ok()){aviso("Entre na sua conta no app para conversar.");return}
-  if(document.getElementById("spPuxar"))return;
+  if(document.getElementById("spConversa"))return;
   const veu=el("div",""),f=el("div","pxF"),busca=el("input",""),corpo=el("div","pxC"),x=el("button","pxX","✕");
-  veu.id="spPuxar";veu.dataset.camada="1";veu.onclick=e=>{if(e.target===veu)veu.remove()};
+  veu.id="spConversa";veu.dataset.camada="1";veu.onclick=e=>{if(e.target===veu)veu.remove()};
   x.setAttribute("aria-label","Fechar");x.onclick=()=>veu.remove();
   busca.placeholder="Quem você quer chamar?";busca.type="search";
   const topo=el("div","pxT");topo.append(el("h3","","Começar conversa"),x);
@@ -7030,16 +7030,16 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
 .sugCard strong{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}.sugCard small{opacity:.65;font-size:12px;margin-bottom:8px}
 .spSug .sugX{position:absolute;top:4px;right:4px;background:none;border:0;color:inherit;font-size:16px;padding:8px}
 .spSug .sugSeg{width:100%;border:0;border-radius:9px;padding:9px;background:#4A5DF9;color:#fff;font-weight:700;font-size:14px}.spSug .sugSeg.on{background:rgba(128,128,128,.3);color:inherit}</style>
-<style>#spPuxar{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}
+<style>#spConversa{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}
 .pxF{width:100%;height:78%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px 16px env(safe-area-inset-bottom,0px);border-radius:26px 26px 0 0;background:var(--branco);color:var(--texto)}
 .pxT{display:flex;justify-content:space-between;align-items:center}.pxT h3{margin:0;font-size:22px}
-#spPuxar button{font:inherit;color:inherit;border:0;background:none}#spPuxar .pxX{width:36px;height:36px;border-radius:50%;background:rgba(128,128,128,.16)}
-#spPuxar input{flex:none;height:46px;border-radius:14px;border:0;outline:0;box-shadow:none;padding:0 16px;font-size:15px;background:rgba(128,128,128,.14);color:inherit}
+#spConversa button{font:inherit;color:inherit;border:0;background:none}#spConversa .pxX{width:36px;height:36px;border-radius:50%;background:rgba(128,128,128,.16)}
+#spConversa input{flex:none;height:46px;border-radius:14px;border:0;outline:0;box-shadow:none;padding:0 16px;font-size:15px;background:rgba(128,128,128,.14);color:inherit}
 .pxC{flex:1;overflow-y:auto;padding-bottom:16px}.pxC h4{margin:8px 0;font-size:13px;opacity:.65}
-.pxR{display:flex;gap:14px;overflow-x:auto}#spPuxar .pxR button{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;font-size:12px}
+.pxR{display:flex;gap:14px;overflow-x:auto}#spConversa .pxR button{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;font-size:12px}
 .pxR span{max-width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#spPuxar .cvA{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;overflow:hidden}
-#spPuxar .pxL{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;text-align:left}.pxL div{flex:1;min-width:0}.pxL b,.pxL small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pxL small{opacity:.65;font-size:13px}
+#spConversa .cvA{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;overflow:hidden}
+#spConversa .pxL{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;text-align:left}.pxL div{flex:1;min-width:0}.pxL b,.pxL small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pxL small{opacity:.65;font-size:13px}
 .pxL i{font-style:normal;font-weight:700;font-size:13px;padding:7px 16px;border-radius:999px;background:rgba(108,155,232,.18);color:#3f78d8}</style>
 <style>/* tela de pesquisa */
 html body .spq .topo{display:flex;align-items:center;gap:8px;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 12px 8px;border:0;border-bottom:1px solid rgba(128,128,128,.18);border-radius:0;box-shadow:none;background:transparent}
