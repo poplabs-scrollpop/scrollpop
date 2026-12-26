@@ -5485,6 +5485,7 @@ html{background:#000000}
 </script>
 <style>
 #descBusca:focus,#descBusca:focus-visible{outline:0!important;box-shadow:none!important;border-color:rgba(128,128,128,.28)!important}
+#msgBusca:focus,#msgBusca:focus-visible{outline:0!important;box-shadow:none!important;border-color:rgba(128,128,128,.28)!important}
 #descModo{flex-wrap:nowrap;overflow-x:auto}#descV #descModo .chip{padding:0 13px;font-size:13.5px;flex:none}
 #descRes{display:none}
 #descRes h3{margin:14px 0 8px}
@@ -6120,9 +6121,121 @@ async function lista(){
   }catch(e){box.innerHTML="";box.append(el("div","dica","Não foi possível carregar as conversas."))}
   finally{carregando=false}
 }
+/* ===== Tela "Reações e envios" ===== */
+async function reacoesEnvios(){
+  if(!ok()){aviso("Disponível no app instalado, com sua conta");return}
+  if(document.getElementById("dmSeg"))return;
+  const t=el("div","atv");t.id="dmSeg";
+  t.innerHTML='<div class="dmTopo"><button id="sgVolta" aria-label="Voltar">‹</button><b>Reações e envios</b></div><div class="reAbas"><button data-a="tudo" class="on">Tudo</button><button data-a="r">Reações</button><button data-a="e">Envios</button></div><div id="sgLista"><div class="dica">Carregando…</div></div>';
+  t.querySelector("#sgVolta").onclick=()=>t.remove();app.append(t);
+  const box=t.querySelector("#sgLista");let aba="tudo",reac=[],envs=[],erro=false,pronto=false;
+  const vazio={tudo:"Quando alguém reagir ou enviar um vídeo seu, aparece aqui.",r:"Seus vídeos ainda esperam a primeira reação.",e:"Ninguém enviou um vídeo seu ainda."};
+  const desenhar=()=>{
+    if(!pronto)return;box.innerHTML="";
+    if(erro){box.append(el("div","dica","Não foi possível carregar. Verifique a internet e tente de novo."));return}
+    const r=aba==="e"?[]:reac,e=aba==="r"?[]:envs;
+    if(!r.length&&!e.length){
+      const v=el("div","reVazio"),b=el("button","","Nova publicação");
+      v.innerHTML='<svg viewBox="0 0 120 100" aria-hidden="true"><rect x="14" y="14" width="70" height="56" rx="18" fill="#6C9BE8" opacity=".25"/><path d="M49 58S31 47 31 35a10 10 0 0 1 18-6 10 10 0 0 1 18 6c0 12-18 23-18 23z" fill="#F43F7E"/><path d="M110 52 70 66l15 7 5 16z" fill="#8B5CF6"/></svg>';
+      b.onclick=()=>{t.remove();document.getElementById("enviar").click()};
+      v.append(el("p","",vazio[aba]),b);box.append(v);return;
+    }
+    r.forEach(i=>{const l=linha(i.uid,i.nome,"Reagiu a "+i.titulo);l.onclick=()=>{t.remove();abrir(i.uid,i.nome)};box.append(l)});
+    e.forEach(v=>{const n=Number(v.compartilhamentos),l=el("div","reEnv"),d=el("div","");d.append(el("b","",v.titulo||"Seu vídeo"),el("small","",n===1?"Enviado 1 vez":"Enviado "+n+" vezes"));l.append(el("i","","➦"),d);box.append(l)});
+  };
+  t.querySelectorAll(".reAbas button").forEach(b=>b.onclick=()=>{aba=b.dataset.a;t.querySelectorAll(".reAbas button").forEach(x=>x.classList.toggle("on",x===b));desenhar()});
+  try{
+    const vs=(await nuvemConsulta([igual("autorUid",pref.uid)],null,60)).map(x=>Object.assign({id:x.id},x.data||{}));
+    envs=vs.filter(v=>Number(v.compartilhamentos)>0).sort((a,b)=>b.compartilhamentos-a.compartilhamentos);
+    const itens=[];
+    await Promise.all(vs.filter(v=>Number(v.curtidas)>0).slice(0,10).map(async v=>{
+      const l=dados(await FS.getCollection({reference:"videos/"+v.id+"/curtidas",queryConstraints:[{type:"limit",limit:30}]}));
+      l.forEach(x=>itens.push({uid:x.uid||x.id,criado:x.criado||0,titulo:v.titulo||"seu vídeo"}));
+    }));
+    itens.sort((a,b)=>b.criado-a.criado);
+    reac=await Promise.all(itens.slice(0,60).map(async i=>{i.nome=(await spPessoa(i.uid)).nome||"Usuário";return i}));
+  }catch(e){erro=true}
+  pronto=true;desenhar();
+}
+/* ===== Tela "Respostas e marcações" ===== */
+async function respostasMarcacoes(){
+  if(!ok()){aviso("Disponível no app instalado, com sua conta");return}
+  if(document.getElementById("dmSeg"))return;
+  const t=el("div","atv");t.id="dmSeg";
+  t.innerHTML='<div class="dmTopo"><button id="sgVolta" aria-label="Voltar">‹</button><b>Respostas e marcações</b></div><div class="reAbas"><button data-a="tudo" class="on">Tudo</button><button data-a="r">Respostas</button><button data-a="m">Marcações</button></div><div id="sgLista"><div class="dica">Carregando…</div></div>';
+  t.querySelector("#sgVolta").onclick=()=>t.remove();app.append(t);
+  const box=t.querySelector("#sgLista");let aba="tudo",itens=[],erro=false,pronto=false;
+  const vazio={tudo:"Quando comentarem seus vídeos ou marcarem você, aparece aqui.",r:"Ninguém comentou seus vídeos ainda.",m:"Ninguém marcou você ainda."};
+  const desenhar=()=>{
+    if(!pronto)return;box.innerHTML="";
+    const l=itens.filter(i=>aba==="tudo"||(aba==="r"?i.meu:i.marcou));
+    if(erro&&!l.length){box.append(el("div","dica","Não foi possível carregar. Verifique a internet e tente de novo."));return}
+    if(!l.length){
+      const v=el("div","reVazio"),b=el("button","","Nova publicação");
+      v.innerHTML='<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M22 14h56a14 14 0 0 1 14 14v22a14 14 0 0 1-14 14H50L30 80V64h-8A14 14 0 0 1 8 50V28a14 14 0 0 1 14-14z" fill="#6C9BE8" opacity=".3"/><circle cx="84" cy="66" r="24" fill="#8B5CF6"/><text x="84" y="75" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">@</text></svg>';
+      b.onclick=()=>{t.remove();document.getElementById("enviar").click()};
+      v.append(el("p","",vazio[aba]),b);box.append(v);return;
+    }
+    l.forEach(i=>{
+      const card=el("div","atvCard"),r=linha(i.uid,i.nome,(i.marcou?"Marcou você: ":"Comentou: ")+i.texto+" · em "+i.titulo);
+      r.onclick=()=>{t.remove();abrir(i.uid,i.nome)};card.append(r);
+      if(i.local){const b=el("button","linkb sgResp","Responder no vídeo");b.onclick=()=>{t.remove();abrirComentarios(i.local,el("span",""))};card.append(b)}
+      box.append(card);
+    });
+  };
+  t.querySelectorAll(".reAbas button").forEach(b=>b.onclick=()=>{aba=b.dataset.a;t.querySelectorAll(".reAbas button").forEach(x=>x.classList.toggle("on",x===b));desenhar()});
+  /* @nome inteiro: "@ana" não conta para "@anabela" */
+  const u=String(eu.user||"").replace(/^@+/,"").replace(/[.]/g,"\\."),rx=u&&u!=="seunome"?new RegExp("(^|[^\\w.@])@"+u+"(?![\\w]|\\.\\w)","i"):null;
+  const achou=new Map(),por=(uid,nome,texto,titulo,criado,meu,local)=>{
+    if(!uid||uid===pref.uid||(pref.bloqUid||{})[uid])return;
+    const marcou=!!rx&&rx.test(texto);if(!meu&&!marcou)return;
+    achou.set(uid+"|"+titulo+"|"+texto,{uid,nome,texto,titulo,criado:criado||0,meu,marcou,local});
+  };
+  try{
+    const vs=(await nuvemConsulta([igual("autorUid",pref.uid)],null,60)).map(x=>Object.assign({id:x.id},x.data||{}));
+    await Promise.all(vs.filter(v=>Number(v.comentarios)>0).slice(0,10).map(async v=>{
+      const l=dados(await FS.getCollection({reference:"videos/"+v.id+"/comentarios",queryConstraints:[{type:"limit",limit:30}]}));
+      l.forEach(x=>por(x.uid,x.autor||x.a,String(x.t||""),v.titulo||"seu vídeo",x.criado,true,videos.find(y=>y.nuvemId===v.id)));
+    }));
+  }catch(e){erro=true}
+  /* marcações em vídeos de outras pessoas já carregados no aparelho */
+  videos.forEach(v=>{if(v.autor!=="eu")(v.coms||[]).forEach(c=>por(c.uid,c.a,String(c.t||""),v.titulo||"um vídeo",c.criado,false,v))});
+  itens=await Promise.all([...achou.values()].sort((a,b)=>b.criado-a.criado).slice(0,60).map(async i=>{i.nome=(await spPessoa(i.uid)).nome||i.nome||"Usuário";return i}));
+  pronto=true;desenhar();
+}
 const velho=montarRec;
-montarRec=function(m){velho(m);if(!recSel){const b=document.querySelectorAll("#msgAt button");if(b.length===3){b[0].onclick=()=>painel("curtidas");b[1].onclick=()=>painel("comentarios");b[2].onclick=()=>seguidores()}lista()}};
+montarRec=function(m){velho(m);if(!recSel){const b=document.querySelectorAll("#msgAt button");if(b.length===3){b[0].onclick=()=>reacoesEnvios();b[1].onclick=()=>respostasMarcacoes();b[2].onclick=()=>seguidores()}lista()}};
 setInterval(()=>{if(atualV==="recV"&&!recSel&&!atual&&!document.hidden)lista()},20000);
+/* ===== Lupa das Mensagens: folha "Começar conversa" ===== */
+async function puxarConversa(){
+  if(!ok()){aviso("Entre na sua conta no app para conversar.");return}
+  if(document.getElementById("spPuxar"))return;
+  const veu=el("div",""),f=el("div","pxF"),busca=el("input",""),corpo=el("div","pxC"),x=el("button","pxX","✕");
+  veu.id="spPuxar";veu.dataset.camada="1";veu.onclick=e=>{if(e.target===veu)veu.remove()};
+  x.setAttribute("aria-label","Fechar");x.onclick=()=>veu.remove();
+  busca.placeholder="Quem você quer chamar?";busca.type="search";
+  const topo=el("div","pxT");topo.append(el("h3","","Começar conversa"),x);
+  corpo.textContent="Carregando…";f.append(topo,busca,corpo);veu.append(f);document.body.append(veu);
+  const gente=new Map(),por=(uid,nome,rel)=>{if(!uid||uid===pref.uid||bloq().includes(uid))return;const g=gente.get(uid);if(g){if(rel&&g.rel&&g.rel!==rel)g.rel="Vocês se seguem";else if(rel)g.rel=rel;if(nome)g.nome=nome}else gente.set(uid,{uid,nome:nome||"",rel:rel||""})};
+  const ler=async o=>{try{return dados(await FS.getCollection(o))}catch(e){return[]}};
+  const sig=meu=>ler({reference:"seguidores",compositeFilter:{type:"and",queryConstraints:[{type:"where",fieldPath:meu,opStr:"==",value:pref.uid}]},queryConstraints:[{type:"limit",limit:60}]});
+  const [cs,sigo,meSeguem]=await Promise.all([ler({reference:"conversas",compositeFilter:{type:"and",queryConstraints:[{type:"where",fieldPath:"participantes",opStr:"array-contains",value:pref.uid}]},queryConstraints:[{type:"limit",limit:50}]}),sig("seguidor"),sig("seguido")]);
+  const recentes=cs.sort((a,b)=>b.ultimaEm-a.ultimaEm).map(c=>{const u=c.participantes.find(i=>i!==pref.uid);por(u,(c.nomes||{})[u]);return u}).filter(u=>gente.has(u)).slice(0,8);
+  sigo.forEach(i=>por(i.seguido,"","Você segue"));meSeguem.forEach(i=>por(i.seguidor,"","Segue você"));
+  await Promise.all([...gente.values()].filter(g=>!g.nome).map(async g=>{g.nome=(await spPessoa(g.uid)).nome||"Usuário"}));
+  const ir_=g=>{veu.remove();abrir(g.uid,g.nome)};
+  const bola=g=>{const a=el("div","cvA",(g.nome||"?")[0]);a.style.background=cor(g.nome||"?");fotoDe(g.uid,a);return a};
+  const desenhar=()=>{
+    const q=busca.value.trim().toLowerCase();corpo.textContent="";
+    if(!q&&recentes.length){const r=el("div","pxR");recentes.forEach(u=>{const g=gente.get(u),b=el("button","");b.append(bola(g),el("span","",g.nome.split(" ")[0]));b.onclick=()=>ir_(g);r.append(b)});corpo.append(el("h4","","Falou há pouco"),r)}
+    const l=[...gente.values()].filter(g=>!q||g.nome.toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
+    if(l.length)corpo.append(el("h4","",q?"Resultados":"Sua turma"));
+    l.forEach(g=>{const b=el("button","pxL"),t=el("div","");t.append(el("b","",g.nome),el("small","",g.rel||"Já conversaram"));b.append(bola(g),t,el("i","","Chamar"));b.onclick=()=>ir_(g);corpo.append(b)});
+    if(!l.length)corpo.append(el("p","",q?"Ninguém com esse nome por aqui.":"Siga alguém para começar uma conversa."));
+  };
+  busca.oninput=desenhar;desenhar();
+}
+document.getElementById("msgBuscaB").onclick=puxarConversa;
 window.dmBotao=(uid,nome)=>{const b=el("button","btn p","Mensagem");b.onclick=()=>{const p=b.closest("#app>div:not([id])");if(p)p.remove();abrir(uid,nome)};return b};
 })();
 </script>
@@ -6917,6 +7030,36 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
 .sugCard strong{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}.sugCard small{opacity:.65;font-size:12px;margin-bottom:8px}
 .spSug .sugX{position:absolute;top:4px;right:4px;background:none;border:0;color:inherit;font-size:16px;padding:8px}
 .spSug .sugSeg{width:100%;border:0;border-radius:9px;padding:9px;background:#4A5DF9;color:#fff;font-weight:700;font-size:14px}.spSug .sugSeg.on{background:rgba(128,128,128,.3);color:inherit}</style>
+<style>#spPuxar{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}
+.pxF{width:100%;height:78%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px 16px env(safe-area-inset-bottom,0px);border-radius:26px 26px 0 0;background:var(--branco);color:var(--texto)}
+.pxT{display:flex;justify-content:space-between;align-items:center}.pxT h3{margin:0;font-size:22px}
+#spPuxar button{font:inherit;color:inherit;border:0;background:none}#spPuxar .pxX{width:36px;height:36px;border-radius:50%;background:rgba(128,128,128,.16)}
+#spPuxar input{flex:none;height:46px;border-radius:14px;border:0;outline:0;box-shadow:none;padding:0 16px;font-size:15px;background:rgba(128,128,128,.14);color:inherit}
+.pxC{flex:1;overflow-y:auto;padding-bottom:16px}.pxC h4{margin:8px 0;font-size:13px;opacity:.65}
+.pxR{display:flex;gap:14px;overflow-x:auto}#spPuxar .pxR button{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;font-size:12px}
+.pxR span{max-width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#spPuxar .cvA{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;overflow:hidden}
+#spPuxar .pxL{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;text-align:left}.pxL div{flex:1;min-width:0}.pxL b,.pxL small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pxL small{opacity:.65;font-size:13px}
+.pxL i{font-style:normal;font-weight:700;font-size:13px;padding:7px 16px;border-radius:999px;background:rgba(108,155,232,.18);color:#3f78d8}</style>
+<style>/* tela de pesquisa */
+html body .spq .topo{display:flex;align-items:center;gap:8px;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 12px 8px;border:0;border-bottom:1px solid rgba(128,128,128,.18);border-radius:0;box-shadow:none;background:transparent}
+html body .spq .caixaB{flex:1;min-width:0;display:flex;align-items:center;height:42px;padding:0 6px 0 14px;border-radius:12px;background:rgba(128,128,128,.13)}
+html body .spq .caixaB input{flex:1;min-width:0;border:0;outline:0;box-shadow:none;background:none;font-size:15px;color:inherit}
+html body .spq button{box-shadow:none}
+html body .spq .topo>button:last-child{border:0;background:none;color:#3f78d8;font-weight:700;font-size:15px;padding:8px 2px}
+html body .spq .pqVolta,html body .spq .pqMic{display:grid;place-items:center;width:34px;height:38px;padding:0;border:0;background:none;color:inherit}
+.spq .pqVolta svg,.spq .pqMic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body .spq .tit{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;font-size:16px}
+html body .spq .tit button{border:0;background:none;color:inherit;opacity:.6;font-size:13px}
+html body .spq .sug{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;padding:0;border:0;border-bottom:1px solid rgba(128,128,128,.12);border-radius:0;background:none;color:inherit;text-align:left;font-size:15px}
+html body .spq .sug::before{content:"";flex:none;width:18px;height:18px;opacity:.45;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") center/contain no-repeat}
+html body .spq .sug small{margin-left:auto;padding:0;background:none;color:inherit;opacity:.5;font-size:12px}</style>
+<style>#dmSeg .reAbas{display:flex;gap:8px;padding:6px 16px 12px}
+html body #dmSeg .reAbas button{padding:8px 20px;border-radius:999px;border:1px solid rgba(128,128,128,.3);background:none;color:var(--texto);font-weight:600;font-size:14px;box-shadow:none}
+html body #dmSeg .reAbas button.on{background:var(--texto);border-color:var(--texto);color:var(--branco)}
+.reVazio{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18vh 40px 0}.reVazio svg{width:130px}.reVazio p{opacity:.65;font-size:14px;line-height:1.45}
+html body .reVazio button{border:0;border-radius:999px;padding:12px 28px;background:#4A5DF9;color:#fff;font-weight:700}
+.reEnv{display:flex;align-items:center;gap:14px;padding:10px 16px}.reEnv i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(139,92,246,.16);color:#8B5CF6;font-style:normal;font-size:22px}.reEnv b,.reEnv small{display:block}.reEnv small{opacity:.65}</style>
 <style>/* comentários com acabamento de app */
 :is(#folha,.mrF)::before{content:"";flex:none;display:block;width:38px;height:4px;border-radius:9px;background:rgba(128,128,128,.35);margin:8px auto 0}
 :is(#folha,.mrF) h3{font-size:14px;font-weight:700;padding-bottom:10px;border-bottom:1px solid rgba(128,128,128,.16)}
@@ -7005,13 +7148,13 @@ html body #feed .card button.ac.spSalvar.on .b svg,html body #feed .card button.
       montarDesc()};
     inp.value=campo.value;inp.enterKeyHint="search";
     const lista=aprovados().slice().sort((a,b)=>(b.curt||0)-(a.curt||0));
-    const sugestoes=[...new Set(lista.map(v=>String(v.titulo||"").trim()).filter(t=>t.length>2))];
+    const sugestoes=[...new Set(lista.map(v=>String(v.titulo||"").trim()).filter(t=>t.length>2&&/\p{L}{2}/u.test(t)))];
     inp.placeholder=sugestoes[0]||"Pesquisar";
     inp.onkeydown=e=>{if(e.key==="Enter")buscar(inp.value)};
     cx.append(inp);
     const Voz=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(Voz){const m=el("button","","🎤");m.setAttribute("aria-label","Pesquisa por voz");m.onclick=()=>{try{const r=new Voz();r.lang="pt-BR";r.onresult=e=>buscar(e.results[0][0].transcript);r.onerror=()=>aviso("Não consegui ouvir. Tente de novo.");r.start()}catch(e){aviso("Voz não disponível neste celular.")}};cx.append(m)}
-    const volta=el("button","","←");volta.setAttribute("aria-label","Voltar");volta.style.fontSize="24px";volta.onclick=()=>tela.remove();
+    if(Voz){const m=el("button","pqMic","");m.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';m.setAttribute("aria-label","Pesquisa por voz");m.onclick=()=>{try{const r=new Voz();r.lang="pt-BR";r.onresult=e=>buscar(e.results[0][0].transcript);r.onerror=()=>aviso("Não consegui ouvir. Tente de novo.");r.start()}catch(e){aviso("Voz não disponível neste celular.")}};cx.append(m)}
+    const volta=el("button","pqVolta","");volta.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';volta.setAttribute("aria-label","Voltar");volta.onclick=()=>tela.remove();
     const ir_=el("button","","Pesquisar");ir_.onclick=()=>buscar(inp.value||(sugestoes[0]||""));
     topo.append(volta,cx,ir_);tela.append(topo,corpo);
     function pintar(){
@@ -7024,7 +7167,7 @@ html body #feed .card button.ac.spSalvar.on .b svg,html body #feed .card button.
       if(h.length>5&&!todos){const m=el("button","mais","Ver mais histórico de pesquisa ⌄");m.onclick=()=>{todos=true;pintar()};corpo.append(m)}
       if(!sugestoes.length)return;
       const tit=el("div","tit"),at=el("button","","↻ Atualizar");at.onclick=()=>{pagina++;pintar()};
-      tit.append(el("strong","","Você pode se interessar"),at);corpo.append(tit);
+      tit.append(el("strong","","Em alta para você"),at);corpo.append(tit);
       const ini=(pagina*6)%sugestoes.length;
       sugestoes.slice(ini,ini+6).forEach(t=>{const b=el("button","sug",t);
         if(lista.some(v=>String(v.titulo).trim()===t&&(pref.hist||[]).includes(String(v.id))))b.append(el("small","","Assistido"));
@@ -7064,7 +7207,7 @@ html body #feed .card button.ac.spSalvar.on .b svg,html body #feed .card button.
 /* ao voltar para o app, o Descobrir abre sempre em "Tudo" */
 document.addEventListener("visibilitychange",function(){if(document.hidden||document.querySelector(".stOv,[data-camada]"))return;window.descModo="tudo";catSel="Todas";if(atualV==="descV")montarDesc()});
 </script>
-<style>html body #msgAt button>span:not(.mti){text-align:center;line-height:1.25;max-width:13ch}</style>
+<style>html body #msgAt button>span:not(.mti){text-align:center;line-height:1.25;max-width:13ch;color:var(--texto)!important;opacity:1!important;font-weight:700!important}</style>
 </body>
 </html>
 
