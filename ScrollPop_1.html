@@ -1387,7 +1387,7 @@ function br(){
 function livre(v){return !EXCL[v.id]||br().desb.includes(v.id)}
 function destAtivo(){return br().dest>Date.now()}
 let EH_ADMIN=false;
-function limiteVideos(){return EH_ADMIN?9999:5+3*br().slots}
+function limiteVideos(){return EH_ADMIN?9999:10+3*br().slots}
 function codigoConvite(){return pref.cod=pref.cod||"POP-"+Math.random().toString(36).slice(2,8).toUpperCase()}
 function ganharBr(n,txt,fonte,mudo){
   if(!pref.conta||!pref.idade13)return 0;
@@ -3082,7 +3082,7 @@ function ir(nome,semPilha){if(nome!=="inicio"&&busca){busca="";$("#busca").value
   if(nome==="misV")montarMis();
   $("#barra").style.display=nome==="inicio"?"":"none";
   $("#app").classList.toggle("preto",nome==="inicio");
-  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=nome==="inicio"?"#000000":TEMAS[document.documentElement.dataset.cor||"oceano"][1];
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=(nome==="inicio"||document.documentElement.dataset.tema==="escuro")?(document.documentElement.dataset.tema==="escuro"?"#0B1014":"#000000"):TEMAS[document.documentElement.dataset.cor||"oceano"][1];
   adsBanner(nome);
 }
 $("#nInicio").onclick=()=>ir("inicio");
@@ -3746,7 +3746,7 @@ function montarRec(manter){
   const meus=videos.filter(v=>v.autor==="eu"),soma=f=>meus.reduce((a,v)=>a+f(v),0);
   const at=$("#msgAt");at.innerHTML="";
   [['<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>',"Reações e envios","linear-gradient(135deg,#FF6B81,#FF9AA9)",soma(v=>v.curt||0)],[['<svg viewBox="0 0 24 24"><path d="M6 4h12a3 3 0 013 3v8a3 3 0 01-3 3h-6.5L7 21v-3H6a3 3 0 01-3-3V7a3 3 0 013-3zM8.5 11h7"/></svg>'][0],"Respostas e marcações","linear-gradient(135deg,#FFB84D,#FFD27A)",soma(v=>(v.coms||[]).length)],['<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 010 5.6M18 14c2 .6 3 2.2 3 4.5"/></svg>',"Novos seguidores","linear-gradient(135deg,#6C9BE8,#B7A4F2)",$("#sSgd").textContent||"–"]].forEach(t=>{
-    const b=el("button"),i=el("span","mti");i.innerHTML=t[0];i.style.background=t[2];const n0=String(t[3]),sm=el("small","mtc",fmtN(Number(t[3])||0));if(!(Number(t[3])>0))sm.style.display="none";i.append(sm);b.append(i,el("span","",t[1]));b.onclick=()=>ir("perfil");at.append(b)});
+    const b=el("button"),i=el("span","mti");i.innerHTML=t[0];i.style.background=t[2];const n0=String(t[3]),_n=(b.dataset.n=n0),sm=el("small","mtc",fmtN(Number(t[3])||0));if(!(Number(t[3])>0))sm.style.display="none";i.append(sm);b.append(i,el("span","",t[1]));b.onclick=()=>ir("perfil");at.append(b)});
   const q=recQ.toLowerCase(),l=$("#recLista");l.innerHTML="";
   const ord=Object.keys(CATREC).map(k=>{const m=r.filter(x=>catRec(x)===k);return{k,m,u:m.filter(x=>!x.l).length,t:m.length?m[0].q:0}}).sort((a,b)=>b.t-a.t)
     .filter(o=>!q||(CONV[o.k][0]+" "+(o.m[0]?o.m[0].t:CONV[o.k][2])).toLowerCase().includes(q));
@@ -6126,7 +6126,7 @@ async function reacoesEnvios(){
   if(!ok()){aviso("Disponível no app instalado, com sua conta");return}
   if(document.getElementById("dmSeg"))return;
   const t=el("div","atv");t.id="dmSeg";
-  t.innerHTML='<div class="dmTopo"><button id="sgVolta" aria-label="Voltar">‹</button><b>Reações e envios</b></div><div class="reAbas"><button data-a="tudo" class="on">Tudo</button><button data-a="r">Reações</button><button data-a="e">Envios</button></div><div id="sgLista"><div class="dica">Carregando…</div></div>';
+  t.innerHTML='<div class="dmTopo"><button id="sgVolta" aria-label="Voltar">‹</button><b>Reações e envios</b></div><div class="reAbas reLinha"><button data-a="tudo" class="on">Tudo</button><button data-a="r">Reações</button><button data-a="e">Envios</button></div><div id="sgLista"><div class="dica">Carregando…</div></div>';
   t.querySelector("#sgVolta").onclick=()=>t.remove();app.append(t);
   const box=t.querySelector("#sgLista");let aba="tudo",reac=[],envs=[],erro=false,pronto=false;
   const vazio={tudo:"Quando alguém reagir ou enviar um vídeo seu, aparece aqui.",r:"Seus vídeos ainda esperam a primeira reação.",e:"Ninguém enviou um vídeo seu ainda."};
@@ -6162,7 +6162,7 @@ async function respostasMarcacoes(){
   if(!ok()){aviso("Disponível no app instalado, com sua conta");return}
   if(document.getElementById("dmSeg"))return;
   const t=el("div","atv");t.id="dmSeg";
-  t.innerHTML='<div class="dmTopo"><button id="sgVolta" aria-label="Voltar">‹</button><b>Respostas e marcações</b></div><div class="reAbas"><button data-a="tudo" class="on">Tudo</button><button data-a="r">Respostas</button><button data-a="m">Marcações</button></div><div id="sgLista"><div class="dica">Carregando…</div></div>';
+  t.innerHTML='<div class="dmTopo"><button id="sgVolta" aria-label="Voltar">‹</button><b>Respostas e marcações</b></div><div class="reAbas reLinha"><button data-a="tudo" class="on">Tudo</button><button data-a="r">Respostas</button><button data-a="m">Marcações</button></div><div id="sgLista"><div class="dica">Carregando…</div></div>';
   t.querySelector("#sgVolta").onclick=()=>t.remove();app.append(t);
   const box=t.querySelector("#sgLista");let aba="tudo",itens=[],erro=false,pronto=false;
   const vazio={tudo:"Quando comentarem seus vídeos ou marcarem você, aparece aqui.",r:"Ninguém comentou seus vídeos ainda.",m:"Ninguém marcou você ainda."};
@@ -6204,7 +6204,12 @@ async function respostasMarcacoes(){
   pronto=true;desenhar();
 }
 const velho=montarRec;
-montarRec=function(m){velho(m);if(!recSel){const b=document.querySelectorAll("#msgAt button");if(b.length===3){b[0].onclick=()=>reacoesEnvios();b[1].onclick=()=>respostasMarcacoes();b[2].onclick=()=>seguidores()}lista()}};
+montarRec=function(m){velho(m);if(!recSel){const b=document.querySelectorAll("#msgAt button");if(b.length===3){const abre=[reacoesEnvios,respostasMarcacoes,seguidores];b.forEach((x,i)=>{
+/* número do botão: mostra só o que chegou depois do último toque */
+const n=Number(x.dataset.n)||0,sm=x.querySelector(".mtc"),v=pref.atVisto=pref.atVisto||{};
+if(n>0&&n<(v[i]||0)){v[i]=n;salvarPref()}
+const novos=Math.max(0,n-(v[i]||0));if(sm){sm.textContent=fmtN(novos);sm.style.display=novos?"":"none"}
+x.onclick=()=>{if(n>0){v[i]=n;salvarPref()}if(sm)sm.style.display="none";abre[i]()}})}lista()}};
 setInterval(()=>{if(atualV==="recV"&&!recSel&&!atual&&!document.hidden)lista()},20000);
 /* ===== Lupa das Mensagens: folha "Começar conversa" ===== */
 async function puxarConversa(){
@@ -7208,6 +7213,7 @@ html body #feed .card button.ac.spSalvar.on .b svg,html body #feed .card button.
 document.addEventListener("visibilitychange",function(){if(document.hidden||document.querySelector(".stOv,[data-camada]"))return;window.descModo="tudo";catSel="Todas";if(atualV==="descV")montarDesc()});
 </script>
 <style>html body #msgAt button>span:not(.mti){text-align:center;line-height:1.25;max-width:13ch;color:var(--texto)!important;opacity:1!important;font-weight:700!important}</style>
+<style id="spEscuro">html[data-tema=escuro][data-tema=escuro]{--fundo:#0B1014;--branco:#161D21;--lilas-cl:#1F262A}html[data-tema=escuro][data-tema=escuro],html[data-tema=escuro][data-tema=escuro] body,html[data-tema=escuro][data-tema=escuro] #app,html[data-tema=escuro][data-tema=escuro] #app.preto,html[data-tema=escuro][data-tema=escuro] nav,html[data-tema=escuro][data-tema=escuro] #app.preto nav,html[data-tema=escuro][data-tema=escuro] .view,html[data-tema=escuro][data-tema=escuro] #perfil,html[data-tema=escuro][data-tema=escuro] .topo,html[data-tema=escuro][data-tema=escuro] .stOv,html[data-tema=escuro][data-tema=escuro] #dmInfo,html[data-tema=escuro][data-tema=escuro] #dmTema{background-color:#0B1014!important}</style>
 </body>
 </html>
 
@@ -8145,3 +8151,9 @@ html .mAt button{font-size:14px!important}
   };
 })();
 </script>
+
+<style>/* Respostas e marcações: abas iguais às de Pessoas */
+html body #dmSeg .reAbas.reLinha{display:flex;gap:0;margin:2px 12px 10px;padding:0;background:none;border-radius:0;border-bottom:1px solid rgba(128,128,128,.25);flex:none}
+html body #dmSeg .reAbas.reLinha button{flex:1;min-width:0;height:46px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--suave);font-size:13.5px;font-weight:600;box-shadow:none}
+html body #dmSeg .reAbas.reLinha button.on{background:none;color:var(--texto);border-bottom-color:var(--texto)}
+</style>
