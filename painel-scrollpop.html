@@ -408,7 +408,7 @@ function cartaoVideo(v){
 /* posts com fotos do Mural */
 function cartaoPost(p){
   const c=cartao(p.titulo||"Sem título",(p.autorNome||"?")+" · "+p.status),fotos=el("div",null,"flex gap-2 overflow-x-auto");
-  for(const u of p.fotos||[]){const i=el("img",null,"w-full shrink-0 max-h-80 object-contain rounded-xl bg-black");i.src=u;i.loading="lazy";fotos.append(i)}
+  for(const u of p.fotos||[]){const v=u.includes("/video/upload/"),i=el(v?"video":"img",null,"w-full shrink-0 max-h-80 object-contain rounded-xl bg-black");i.src=u;if(v)i.controls=true;else i.loading="lazy";fotos.append(i)}
   c.insertBefore(fotos,c.acoes);
   if(p.status!=="aprovado")c.acoes.append(botao("Aprovar",async()=>{await F.updateDoc(ref("posts/"+p.id),{status:"aprovado"});feito(c,"Post aprovado ✅")},"border-studio-emerald text-studio-emerald"));
   c.acoes.append(botao("Apagar",async()=>{if(confirm("Apagar este post?")){await F.deleteDoc(ref("posts/"+p.id));feito(c,"Apagado ✅")}},"border-studio-crimson text-studio-crimson"));
@@ -423,7 +423,7 @@ async function denuncias(){
     const alvo=post?"posts/"+x.videoId.slice(5):story?"stories/"+x.videoId.slice(6):"videos/"+x.videoId+(x.comentarioId?"/comentarios/"+x.comentarioId:"");
     let d=null;try{d=(await F.getDoc(ref(alvo))).data()}catch(e){}
     const c=cartao((post?"Post: ":story?"Story: ":x.comentarioId?"Comentário: ":"Vídeo: ")+(d?(d.titulo||d.t||d.texto||"sem texto"):"(já removido)"),x.ids.length+" denúncia(s) · "+(d?.autorNome||d?.autor||"?"),d?.url);
-    if(post&&d?.fotos?.[0]){const i=el("img",null,"w-full max-h-80 object-contain rounded-xl bg-black");i.src=d.fotos[0];c.insertBefore(i,c.acoes)}
+    if(post&&d?.fotos?.[0]){const v=d.fotos[0].includes("/video/upload/"),i=el(v?"video":"img",null,"w-full max-h-80 object-contain rounded-xl bg-black");i.src=d.fotos[0];if(v)i.controls=true;c.insertBefore(i,c.acoes)}
     const limpar=async t=>{for(const id of x.ids)await F.deleteDoc(ref("denuncias/"+id));feito(c,t)};
     if(d)c.acoes.append(botao("Remover",async()=>{if(!confirm("Remover este conteúdo?"))return;
       if(post||story||x.comentarioId)await F.deleteDoc(ref(alvo));else await F.updateDoc(ref(alvo),{status:"recusado",motivo:"Removido após denúncia."});
