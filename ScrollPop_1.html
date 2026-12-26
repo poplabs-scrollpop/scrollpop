@@ -6434,7 +6434,10 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
     const p=camada();p.style.zIndex=29; /* abaixo do diálogo (30) */
     const topo=el("div","mrTopo"),corpo=el("div");
     topo.append(botao("✕",()=>p.remove()),el("h2","","Mural"),botao("+ Postar",()=>postar(),"p"));
-    p.append(topo,corpo);corpo.textContent="Carregando…";
+    p.append(topo,corpo);await preencher(corpo);
+  }
+  async function preencher(corpo){
+    if(!corpo.firstChild)corpo.textContent="Carregando…";
     try{
       let docs=await porStatus("aprovado");
       if(EH_ADMIN)docs=(await porStatus("aguardando")).concat(docs);
@@ -6451,7 +6454,7 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
           const ids=ocultos.map(d=>d.id);pref.mrOcultos=(pref.mrOcultos||[]).filter(x=>!ids.includes(x));salvarPref();desenhar();
         },"btn p mrMostrar"));
       };
-      desenhar();
+      corpo.textContent="";desenhar();
     }catch(e){corpo.textContent="Não foi possível abrir o Mural. Verifique a internet."}
   }
 
@@ -6684,6 +6687,26 @@ html body .spBusca .spTempo{background:none;padding:0;bottom:52px;font-size:22px
   }
 
   const b=el("button","","Mural");b.type="button";b.onclick=e=>{e.stopPropagation();abrir()};abas.prepend(b);
+
+  /* TESTE: Mural dentro da aba Descobrir */
+  const caixa=el("div");caixa.id="descMural";
+  const corpoD=el("div"),topoD=el("div","mrDescTopo");
+  topoD.append(el("h3","","Mural"),botao("+ Postar",()=>postar(),"btn p"));
+  caixa.append(topoD,corpoD);$("#descV .cx").append(caixa);
+  const css=el("style");css.textContent=".mrDescTopo{display:flex;align-items:center;justify-content:space-between;margin:18px 0 4px}";document.head.append(css);
+  let lido=0,lendo=false;
+  const antes=montarDesc;
+  montarDesc=function(){
+    antes();
+    const modo=window.descModo,q=window.descQ||"",so=modo==="mural",tudo=modo==="tudo"&&!q&&catSel==="Todas";
+    const c=el("button","chip"+(so?" on":""),"Mural");c.dataset.mural="1";c.onclick=()=>{window.descModo="mural";montarDesc()};
+    $("#descModo").append(c);
+    ["#chips","#altaTit","#alta","#descV .dica","#tagsAlta","#descRes"].forEach(id=>{const e=$(id);if(e&&so)e.style.display="none"});
+    /* em "Tudo" aparecem os 4 vídeos mais em alta e logo depois o Mural */
+    [...$("#alta").children].forEach((t,i)=>t.style.display=tudo&&i>3?"none":"");
+    caixa.style.display=so||tudo?"":"none";
+    if((so||tudo)&&!lendo&&Date.now()-lido>60000){lendo=true;preencher(corpoD).finally(()=>{lendo=false;lido=Date.now()})}
+  };
 })();
 </script>
 <style>/* comentários com acabamento de app */
