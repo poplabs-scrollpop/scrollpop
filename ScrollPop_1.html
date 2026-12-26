@@ -662,8 +662,8 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
     </div></section>
     <section id="descV" class="view"><div class="cx">
       <h2>Descobrir</h2>
-      <div id="stRow" class="stRow" aria-label="Stories"></div>
       <input id="descBusca" class="cp" placeholder="Buscar vídeos, #hashtags ou criadores" >
+      <div id="stRow" class="stRow" aria-label="Stories"></div>
       <div class="chips" id="descModo"></div>
       <div id="descRes"></div>
       <div class="chips" id="chips"></div>
@@ -923,7 +923,7 @@ const cor=n=>CORES_PERFIL[[...String(n||"?")].reduce((a,c)=>(a*31+c.charCodeAt(0
 const ICONES={
   cur:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>',
   com:'<svg viewBox="0 0 24 24"><path d="M12 3C6.9 3 3 6.6 3 11.2c0 2.2.9 4.2 2.4 5.7l-.8 3.5c-.1.5.4.8.8.6L9 19.1c1 .3 2 .4 3 .4 5.1 0 9-3.6 9-8.300S17.100 3 12 3z"/><circle cx="8" cy="11.300" r="1.300" fill="#4b5b7a" stroke="none"/><circle cx="12" cy="11.300" r="1.300" fill="#4b5b7a" stroke="none"/><circle cx="16" cy="11.300" r="1.300" fill="#4b5b7a" stroke="none"/></svg>',
-  cmp:'<svg viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" d="M14.2 4.6c0-.9 1-1.3 1.6-.7l6 5.6c.5.5.5 1.2 0 1.7l-6 5.6c-.6.6-1.6.2-1.6-.7v-3c-4.700-.3-8 1.100-10.200 4.500-.5.800-1.700.4-1.500-.6C3.600 12.500 7.700 8.600 14.200 8z"/></svg>'
+  cmp:'<svg viewBox="0 0 24 24"><path style="fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linejoin:round;stroke-linecap:round" d="M21 4L3 4l6.5 6.5L11.5 20 21 4zM9.5 10.5L21 4"/></svg>'
 };
 
 /* Vídeos de demonstração desenhados em canvas (100% originais) */
@@ -4959,16 +4959,16 @@ html[data-tema=escuro] #perfil,html[data-tema=escuro] .view{background:#000}
 </style>
 <style>/* contraste nos dois temas */.badge{color:#2B3350}.sugL .cvA{text-shadow:0 1px 3px rgba(0,0,0,.4)}</style>
 <style>/* stories */
-.stRow{display:flex;gap:14px;overflow-x:auto;padding:10px 4px 12px;margin:0 -4px;scrollbar-width:none;align-items:flex-start}
+.stRow{display:flex;gap:12px;overflow-x:auto;padding:10px 4px 12px;margin:0 -4px;scrollbar-width:none;align-items:flex-start}
 .stRow::-webkit-scrollbar{display:none}
-.stIt{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;box-shadow:none;border:0;padding:0;color:var(--texto)}
-.stAv{position:relative;width:82px;height:82px;border-radius:50%;padding:3px;background:var(--lilas-cl)}
+.stIt{flex:0 0 auto;width:101px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;box-shadow:none;border:0;padding:0;color:var(--texto)}
+.stAv{position:relative;width:99px;height:99px;border-radius:50%;padding:3px;background:var(--lilas-cl)}
 .stAv.tem{background:linear-gradient(135deg,#6C9BE8,#A78BFA 55%,#F472B6)}
 .stAv.tem.visto{background:#9aa0b4;opacity:.75}
-.stFt{width:100%;height:100%;border-radius:50%;border:3px solid var(--fundo);background-size:cover;background-position:center;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;box-sizing:border-box}
+.stFt{width:100%;height:100%;border-radius:50%;border:3px solid var(--fundo);background-size:cover;background-position:center;display:grid;place-items:center;color:#fff;font-weight:800;font-size:26px;box-sizing:border-box}
 .stFt.mini{width:36px;height:36px;flex:0 0 36px;border:2px solid rgba(255,255,255,.8);font-size:14px}
-.stMais{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:#4F8DF0;color:#fff;border:2px solid var(--fundo);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1}
-.stNm{font-size:13px;font-weight:600;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stMais{position:absolute;right:-1px;bottom:-1px;width:28px;height:28px;border-radius:50%;background:#4F8DF0;color:#fff;border:2px solid var(--fundo);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1}
+.stNm{font-size:13px;font-weight:600;max-width:101px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stDica{align-self:center;font-size:12px;color:var(--suave);max-width:170px;line-height:1.3}
 .stOv{position:absolute;inset:0;z-index:29;background:#000!important;color:#fff;display:flex;flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .stOv .stMd{position:absolute;inset:0;display:grid;place-items:center}
@@ -6736,7 +6736,7 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
     inp.click();
   }
 
-  const b=el("button","","Mural");b.type="button";b.onclick=e=>{e.stopPropagation();abrir()};abas.prepend(b);
+  /* sem a aba "Mural" no topo: o Mural fica em Descobrir, dentro de "Tudo" */
 
   /* TESTE: Mural dentro da aba Descobrir */
   const caixa=el("div");caixa.id="descMural";
