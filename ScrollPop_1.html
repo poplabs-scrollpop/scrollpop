@@ -1551,6 +1551,8 @@ function montarCar(){
   const botao=(r,f,off)=>{const x=el("button","btn p",r);x.disabled=!!off;if(off)x.style.opacity=.5;x.onclick=f;return x};
   if(carTab==="ganhar"){
     linha("⏱️","Assistir vídeos","+"+BONUS_MOEDAS+" Brilho a cada "+BONUS_SEGUNDOS+"s · hoje "+b.hoje.tempo+" / "+LIM_TEMPO);
+    const fimAd=b.hoje.ads>=LIM_ADS;
+    linha("🎬","Assistir anúncio","+10 Brilhos · hoje "+b.hoje.ads+" / "+LIM_ADS,botao(fimAd?"Volte amanhã":"Assistir",anuncioPremiado,fimAd));
     linha("💌","Convidar amigos","Em breve: +25 Brilhos quando a pessoa criar a conta com o código "+codigoConvite()+".",botao("Convidar",convidar));
     const feito=!!(pref.cal&&pref.cal.ult===dataStr(new Date()));
     linha("📅","Check-in diário","+5 Brilhos por dia · +15 no 7º dia",botao(feito?"Feito":"Check-in",()=>{checkin();montarCar()},feito));
@@ -3084,7 +3086,7 @@ function ir(nome,semPilha){if(nome!=="inicio"&&busca){busca="";$("#busca").value
   if(nome==="misV")montarMis();
   $("#barra").style.display=nome==="inicio"?"":"none";
   $("#app").classList.toggle("preto",nome==="inicio");
-  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=(nome==="inicio"||document.documentElement.dataset.tema==="escuro")?(document.documentElement.dataset.tema==="escuro"?"#0B1014":"#000000"):TEMAS[document.documentElement.dataset.cor||"oceano"][1];
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=nome==="inicio"?"#000000":document.documentElement.dataset.tema==="escuro"?"#0C0F14":TEMAS[document.documentElement.dataset.cor||"oceano"][1];
   adsBanner(nome);
 }
 $("#nInicio").onclick=()=>ir("inicio");
@@ -7218,7 +7220,7 @@ html body #feed .card button.ac.spSalvar.on .b svg,html body #feed .card button.
 document.addEventListener("visibilitychange",function(){if(document.hidden||document.querySelector(".stOv,[data-camada]"))return;window.descModo="tudo";catSel="Todas";if(atualV==="descV")montarDesc()});
 </script>
 <style>html body #msgAt button>span:not(.mti){text-align:center;line-height:1.25;max-width:13ch;color:var(--texto)!important;opacity:1!important;font-weight:700!important}</style>
-<style id="spEscuro">html[data-tema=escuro][data-tema=escuro]{--fundo:#0B1014;--branco:#161D21;--lilas-cl:#1F262A}html[data-tema=escuro][data-tema=escuro],html[data-tema=escuro][data-tema=escuro] body,html[data-tema=escuro][data-tema=escuro] #app,html[data-tema=escuro][data-tema=escuro] #app.preto,html[data-tema=escuro][data-tema=escuro] nav,html[data-tema=escuro][data-tema=escuro] #app.preto nav,html[data-tema=escuro][data-tema=escuro] .view,html[data-tema=escuro][data-tema=escuro] #perfil,html[data-tema=escuro][data-tema=escuro] .topo,html[data-tema=escuro][data-tema=escuro] .stOv,html[data-tema=escuro][data-tema=escuro] #dmInfo,html[data-tema=escuro][data-tema=escuro] #dmTema{background-color:#0B1014!important}html[data-tema=escuro][data-tema=escuro],html[data-tema=escuro][data-tema=escuro] body,html[data-tema=escuro][data-tema=escuro] #app,html[data-tema=escuro][data-tema=escuro] #app.preto,html[data-tema=escuro][data-tema=escuro] nav,html[data-tema=escuro][data-tema=escuro] #app.preto nav{background-color:#000!important}html[data-tema=escuro][data-tema=escuro] header{background-color:#0B1014}#feed .seg.on{display:none!important}.tile small:empty{display:none}</style>
+<style id="spEscuro">html[data-tema=escuro][data-tema=escuro]{--fundo:#0C0F14;--branco:#161A21;--lilas-cl:#22272F}html[data-tema=escuro][data-tema=escuro],html[data-tema=escuro][data-tema=escuro] body,html[data-tema=escuro][data-tema=escuro] #app,html[data-tema=escuro][data-tema=escuro] #app.preto,html[data-tema=escuro][data-tema=escuro] nav,html[data-tema=escuro][data-tema=escuro] #app.preto nav,html[data-tema=escuro][data-tema=escuro] .view,html[data-tema=escuro][data-tema=escuro] #perfil,html[data-tema=escuro][data-tema=escuro] .topo,html[data-tema=escuro][data-tema=escuro] .stOv,html[data-tema=escuro][data-tema=escuro] #dmInfo,html[data-tema=escuro][data-tema=escuro] #dmTema{background-color:#0C0F14!important}html[data-tema=escuro][data-tema=escuro]:has(#app.preto),html[data-tema=escuro][data-tema=escuro]:has(#app.preto) body,html[data-tema=escuro][data-tema=escuro] #app.preto,html[data-tema=escuro][data-tema=escuro] #app.preto nav{background-color:#000!important}html[data-tema=escuro][data-tema=escuro] header{background-color:#0C0F14}#feed .seg.on{display:none!important}.tile small:empty{display:none}</style>
 </body>
 </html>
 
