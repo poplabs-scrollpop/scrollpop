@@ -2912,7 +2912,7 @@ function atuBau(){
   b.textContent=aberto?"🎊":"🎁";
   t.textContent=aberto?(pref.bauTxt||""):ok>=3?"Toque para abrir o baú de hoje!":"Cumpra 3 missões para abrir o baú ("+ok+"/3)";
 }
-function atuSeg(){document.querySelectorAll(".seg").forEach(b=>{const s=pref.seg.includes(b.dataset.a);b.textContent=s?"Seguindo":"+ Seguir";b.classList.toggle("on",s)})}
+function atuSeg(){document.querySelectorAll(".seg").forEach(b=>{const s=pref.seg.includes(b.dataset.a);b.textContent=s?"Seguindo":b.closest(".spVer")?"Seguir":"+ Seguir";b.classList.toggle("on",s)})}
 function coracao(media,e){
   const r=media.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const h=el("div","coracao","💜");h.style.left=x+"px";h.style.top=y+"px";media.append(h);setTimeout(()=>h.remove(),900);
@@ -7706,8 +7706,8 @@ document.addEventListener("click",e=>{
   const liberado=v=>v.src&&(!v.status||v.status==="aprovado")&&!pref.ocultos.includes(v.id)&&!pref.bloq.includes(v.autor)&&!(pref.bloqUid||{})[v.autorUid]&&!(pref.silen||{})[v.autorUid]&&livre(v);
   const item=v=>({v:v,src:v.src,nome:String(nomeAutor(v)),titulo:v.titulo||"",autor:v.autor});
   const todos=videos.filter(liberado).map(item),amigos=todos.filter(v=>pref.seg.includes(v.autor)||pref.seg.includes(v.nome));
-  const tela=cria("div"),trilho=cria("div"),nav=cria("div"),volta=cria("button","←"),abas=cria("span");
-  tela.className="spVer";nav.className="spTopo";trilho.className="spTrilho";tela.dataset.camada="1";volta.type="button";volta.setAttribute("aria-label","Voltar");volta.onclick=()=>tela.remove();
+  const tela=cria("div"),trilho=cria("div"),nav=cria("div"),volta=cria("button"),abas=cria("span");
+  tela.className="spVer";nav.className="spTopo";trilho.className="spTrilho";tela.dataset.camada="1";volta.type="button";volta.setAttribute("aria-label","Voltar");volta.onclick=()=>tela.remove();volta.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>';
   const soltar=v=>{v.pause();if(v.getAttribute("src")){v.removeAttribute("src");v.load()}};
   let olho;
   const montar=lista=>{
@@ -7720,12 +7720,13 @@ document.addEventListener("click",e=>{
       v.play().catch(()=>{});
     }),{root:trilho,threshold:[0,.6]});
     lista.forEach(dado=>{
-      const sec=cria("section"),v=cria("video"),leg=cria("p");sec.dado=dado;
+      const sec=cria("section"),v=cria("video"),leg=cria("div"),quem=cria("div"),nomes=cria("div");sec.dado=dado;
       v.loop=true;v.preload="none";v.setAttribute("playsinline","");v.onclick=()=>v.paused?v.play().catch(()=>{}):v.pause();
-      leg.append(cria("b",dado.nome),dado.titulo);sec.append(v,leg);
+      sec.append(v,leg);
       /* coluna de ações: a mesma do feed, ou um espelho dos botões da publicação */
       let ac=null,comentar=null;
-      if(dado.v){ac=criarCartao(dado.v).querySelector(".acoes");comentar=ac&&ac.querySelector('[aria-label="Comentar"]')}
+      let card=null;
+      if(dado.v){card=criarCartao(dado.v);ac=card.querySelector(".acoes");comentar=ac&&ac.querySelector('[aria-label="Comentar"]')}
       else if(dado.post){
         ac=cria("div");ac.className="acoes";
         const orig=[...dado.post.querySelectorAll(".mrAc button"),dado.post.querySelector('[aria-label="Opções do post"]')].filter(Boolean);
@@ -7734,7 +7735,32 @@ document.addEventListener("click",e=>{
           c2.onclick=()=>{o2.click();setTimeout(pinta,60);setTimeout(pinta,900)};
           if(c2.getAttribute("aria-label").startsWith("Coment"))comentar=c2;ac.append(c2)});
       }
-      if(ac)sec.append(ac);
+      if(ac){
+        /* ícones de contorno, todos no mesmo traço e tamanho */
+        const DES={"Curtir":'<path d="M12 20.5s-8.5-5-8.5-11.3A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.800c0 6.300-8.500 11.300-8.500 11.300z"/>',
+          "Coment":'<path d="M20.500 20.500l-1.300-4.400a8.700 8.700 0 1 0-3.100 3.100z"/>',
+          "Compart":'<path d="M3 4h18l-8.500 16.500-2.200-8.700z"/><path d="M10.300 11.800 21 4"/>',
+          "Salvar":'<path d="M5.500 3.500h13v17L12 15l-6.500 5.500z"/>'};
+        const desenhar=b=>{const r=b.getAttribute("aria-label")||"",k=Object.keys(DES).find(n=>r.startsWith(n)),g=b.querySelector("svg");
+          if(k&&g&&!g.classList.contains("spIco"))g.outerHTML='<svg class="spIco" viewBox="0 0 24 24" aria-hidden="true">'+DES[k]+'</svg>'};
+        const todosB=()=>ac.querySelectorAll("button.ac").forEach(desenhar);
+        todosB();new MutationObserver(todosB).observe(ac,{childList:true,subtree:true});
+        sec.append(ac);
+      }
+      /* rodapé: foto, nome, som, seguir e legenda */
+      leg.className="spLeg";quem.className="spQuem";nomes.className="spNomes";
+      let foto=card&&card.querySelector(".autor .avatar"),seguir=card&&card.querySelector(".autor .seg"),texto=card&&card.querySelector(".titulo");
+      if(!card){
+        const d2=(dado.post&&dado.post.spDados)||{};
+        foto=cria("div",dado.nome.charAt(0).toUpperCase());foto.className="avatar";foto.style.background=d2.autorFoto?"url("+d2.autorFoto+") center/cover":cor(dado.nome);if(d2.autorFoto)foto.textContent="";
+        if(d2.autorUid&&d2.autorUid!==pref.uid){seguir=cria("button");seguir.type="button";seguir.className="seg";seguir.dataset.a=dado.nome;const on=pref.seg.includes(dado.nome);seguir.textContent=on?"Seguindo":"+ Seguir";seguir.classList.toggle("on",on);seguir.onclick=ev=>{ev.stopPropagation();alternarSeguir(dado.nome,d2.autorUid)}}
+        if(dado.titulo)texto=cria("div",dado.titulo);
+      }
+      if(seguir){seguir.textContent=seguir.classList.contains("on")?"Seguindo":"Seguir";}
+      nomes.append(cria("b",dado.nome),cria("small","♫ Som original · "+dado.nome));
+      if(foto)quem.append(foto);quem.append(nomes);if(seguir)quem.append(seguir);
+      leg.append(quem);
+      if(texto&&texto.textContent.trim()){texto.className="spTexto";texto.onclick=ev=>{ev.stopPropagation();texto.classList.toggle("aberto")};leg.append(texto)}
       if(comentar){const cx=cria("button","Faça um comentário…");cx.type="button";cx.className="spCom";cx.onclick=()=>comentar.click();sec.append(cx)}trilho.append(sec);olho.observe(sec);
     });
   };
@@ -8711,6 +8737,54 @@ html body #dmSeg .reAbas.reLinha button{flex:1;min-width:0;height:46px;padding:0
 html body #dmSeg .reAbas.reLinha button.on{background:none;color:var(--texto);border-bottom-color:var(--texto)}
 </style>
 
+<style id="spVerPro">
+/* tela cheia: topo e coluna de ações com acabamento de app */
+html body .spVer{--base:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+html body .spVer section video{height:calc(100% - 64px - var(--base))!important}
+html body .spVer .spCom{bottom:calc(var(--base) + 10px)}
+html body .spVer section p{bottom:calc(var(--base) + 76px)!important}
+/* topo: abas de texto com traço na ativa */
+html body .spVer .spTopo{grid-template-columns:48px 1fr 48px;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 6px 28px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.25) 55%,transparent)}
+html body .spVer .spTopo>button{width:48px;height:44px;padding:0;display:grid;place-items:center}
+html body .spVer .spTopo>button svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+html body .spVer .spTopo span{gap:22px;align-items:center}
+html body .spVer .spTopo span button,html body .spVer .spTopo span button.on{position:relative;height:44px;min-height:44px;padding:0 2px;border-radius:0;background:none;font-size:17px;font-weight:600;opacity:1;color:rgba(255,255,255,.68);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+html body .spVer .spTopo span button.on{color:#fff;font-weight:700}
+html body .spVer .spTopo span button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:26px;height:3px;margin-left:-13px;border-radius:3px;background:#fff}
+html body .spVer .spTopo i{width:20px;height:20px;margin-left:-13px;border-radius:50%;border:1.5px solid #fff;background:#4a7ff5;font-size:9px;font-weight:700;text-shadow:none}
+html body .spVer .spTopo i:first-of-type{margin-left:2px}
+html body .spVer .spTopo i:nth-of-type(2){background:#8d6cf6}
+html body .spVer .spTopo i:nth-of-type(3){background:#e8467f}
+/* coluna de ações: ícones brancos cheios, sem círculos */
+html body .spVer .acoes{right:6px;bottom:calc(var(--base) + 80px);width:56px;gap:16px}
+html body .spVer .acoes button.ac{width:56px;min-height:0;gap:3px;font-size:12.5px;font-weight:600;line-height:1.2;filter:none;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+html body .spVer .acoes .ac span.b{width:40px;height:36px;display:grid;place-items:center;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}
+html body .spVer .acoes .ac svg{width:34px;height:34px;fill:#fff;stroke:#fff;stroke-width:1.4;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+html body .spVer .acoes .ac svg circle{fill:#555!important;stroke:none}
+html body .spVer .acoes .ac[aria-label="Mais opções"] svg circle{fill:#fff!important}
+html body .spVer .acoes .ac[aria-label="Mais opções"] svg circle{r:2px}
+html body .spVer .acoes .ac[aria-label="Mais opções"]>span:not(.b){display:none}
+html body .spVer .acoes .ac.spSalvar.on .b svg{fill:#FFD400!important;stroke:#FFD400!important}
+html body .spVer .acoes .avR{width:48px;height:48px;margin:0 0 6px}
+html body .spVer .acoes .avR .avatar{width:48px;height:48px;margin:0;box-sizing:border-box;font-size:19px;border:2px solid #fff}
+html body .spVer .acoes .avR button.avb{width:22px;min-height:22px;height:22px;bottom:-10px;display:grid;font-size:17px;background:var(--coral);filter:none}
+html body .spVer .acoes .avR{display:none}
+/* rodapé do vídeo */
+html body .spVer .spLeg{position:absolute;left:0;right:0;bottom:calc(var(--base) + 64px);padding:56px 72px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.35) 45%,rgba(0,0,0,.7));color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);z-index:1}
+html body .spVer .spQuem{display:flex;align-items:center;gap:10px;min-width:0}
+html body .spVer .spQuem .avatar{flex:none;width:40px;height:40px;margin:0;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:700;border:1.5px solid rgba(255,255,255,.9);text-shadow:none}
+html body .spVer .spNomes{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+html body .spVer .spNomes b,html body .spVer .spNomes small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .spVer .spNomes b{font-size:15px}
+html body .spVer .spNomes small{font-size:12.5px;opacity:.9}
+html body .spVer .spQuem .seg{flex:none;height:32px;min-height:32px;margin:0 0 0 4px;padding:0 16px;border:0;border-radius:999px;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);color:#fff;font:700 13.5px/1 inherit;font-family:inherit;box-shadow:none;text-shadow:none}
+html body .spVer .spQuem .seg.on{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.55)}
+html body .spVer .spTexto{margin:10px 0 0;font-size:14px;line-height:1.4;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:#fff}
+html body .spVer .spTexto.aberto{white-space:normal;overflow-wrap:anywhere;max-height:30vh;overflow-y:auto}
+html body .spVer .acoes{z-index:2}
+html body .spVer .spCom{height:46px}
+html body .spVer .acoes .ac svg.spIco{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+</style>
 <style>nav.comTeclado{display:none!important}</style>
 <script>
 /* a barra de baixo não sobe com o teclado: fica escondida atrás dele enquanto a pessoa digita */
