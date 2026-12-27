@@ -4869,10 +4869,24 @@ adsAbertura();
     if(st.mini<=26){
       var n=++st.mini-14,bts=$e("#esMasc").children;
       if(n>=1&&bts[n]){
-        var T=144,S=w*1.6,x0=(P(234)[0]+P(454)[0])/2-S/2,y0=(P(10)[1]+P(152)[1])/2-S*.56,
-            mc=document.createElement("canvas");mc.width=mc.height=T;
-        var mg=mc.getContext("2d");mg.drawImage(cv,x0,y0,S,S,0,0,T,T);mg.setTransform(T/S,0,0,T/S,-x0*T/S,-y0*T/S);
-        var g0=g,m0=st.masc;g=mg;st.masc=n;pintaMasc();g=g0;st.masc=m0;
+        /* rosto artificial desenhado: a miniatura não usa a câmera de quem está gravando */
+        var T=144,mc=document.createElement("canvas");mc.width=mc.height=T;
+        var mg=mc.getContext("2d"),
+            oval0=function(x,y,rx,ry,c,a){mg.beginPath();mg.ellipse(x,y,rx,ry,a||0,0,7);mg.fillStyle=c;mg.fill()},
+            linha=function(x1,y1,cx,cy,x2,y2,c,l){mg.beginPath();mg.moveTo(x1,y1);mg.quadraticCurveTo(cx,cy,x2,y2);mg.strokeStyle=c;mg.lineWidth=l;mg.lineCap="round";mg.stroke()};
+        var fd=mg.createLinearGradient(0,0,T,T);fd.addColorStop(0,"#5a86e8");fd.addColorStop(1,"#9a6fe8");mg.fillStyle=fd;mg.fillRect(0,0,T,T);
+        oval0(72,146,56,34,"#2b2f45");oval0(72,112,17,22,"#c98a66");
+        oval0(72,64,51,52,"#35231c");
+        oval0(27,76,7,11,"#d99a74");oval0(117,76,7,11,"#d99a74");
+        var pl=mg.createRadialGradient(66,60,8,72,76,58);pl.addColorStop(0,"#f2bd97");pl.addColorStop(1,"#d5946c");oval0(72,75,45,50,pl);
+        mg.beginPath();mg.moveTo(27,68);mg.bezierCurveTo(24,16,116,8,118,68);mg.bezierCurveTo(108,40,92,48,74,38);mg.bezierCurveTo(60,52,36,44,27,68);mg.fillStyle="#35231c";mg.fill();
+        [56,88].forEach(function(x){oval0(x,66,8,5,"#fff");oval0(x,66,4,4.4,"#4a2e20");oval0(x+1.3,64.5,1.3,1.3,"#fff");linha(x-10,57,x,51,x+10,56,"#35231c",3);linha(x-8,64,x,59,x+8,64,"#5a382a",1.4)});
+        linha(73,70,69,84,72,87,"#b97a57",2);linha(66,88,72,92,78,88,"#b97a57",2);
+        linha(59,99,72,109,85,99,"#b4505a",4);linha(59,99,72,103,85,99,"#c9646c",2);
+        /* pontos fixos do rosto desenhado, para a máscara encaixar */
+        var pts0={33:[47,66],263:[97,66],234:[27,74],454:[117,74],10:[72,28],152:[72,124],159:[56,62],145:[56,70],386:[88,62],374:[88,70],61:[59,99],291:[85,99],1:[72,86],164:[72,94],151:[72,40],50:[49,86],280:[95,86]};
+        [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109].forEach(function(id,k){var an=-Math.PI/2+k*Math.PI/18;if(!pts0[id])pts0[id]=[72+45*Math.cos(an),76+48*Math.sin(an)]});
+        var g0=g,m0=st.masc,P0=P,w0=w,a0=ang;g=mg;st.masc=n;P=function(id){return pts0[id]};w=90;ang=0;pintaMasc();g=g0;st.masc=m0;P=P0;w=w0;ang=a0;
         var ic=bts[n].querySelector("i");ic.textContent="";ic.appendChild(mc);
       }
     }
@@ -5561,10 +5575,17 @@ html{background:#000000}
     tx.append(el("strong","",x[0]),el("small","",x[1]+(x[1]===1?" vídeo":" vídeos")));
     r.append(av,tx);r.onclick=function(){abrirTag(x[0])};return r;
   }
+  /* os filtros ficam acima dos status */
+  function subirFiltros(){
+    var b=document.getElementById("descModo"),st=document.getElementById("stRow");
+    if(b&&st&&st.previousElementSibling!==b)st.before(b);
+  }
+  setTimeout(subirFiltros,0);
   var o0=montarDesc;
   montarDesc=function(){
     o0();
     var modo=window.descModo,q=(window.descQ||"").toLowerCase(),bar=$("#descModo"),res=$("#descRes");
+    subirFiltros();
     bar.innerHTML="";
     MODOS.forEach(function(m){var b=el("button","chip"+(m[0]===modo?" on":""),m[1]);
       b.onclick=function(){window.descModo=m[0];montarDesc()};bar.append(b)});
@@ -6775,7 +6796,13 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
     corpo.querySelectorAll(".spSug").forEach(x=>x.remove());
     const box=el("section","spSug"),top=el("div","sugTopo"),row=el("div","sugRow");
     const tudo=el("button","sugTudo","Ver tudo");tudo.onclick=()=>{tudo.textContent=row.classList.toggle("tudo")?"Ver menos":"Ver tudo"};
-    top.append(el("b","","Sugestões para você"),tudo);
+    const lado=el("span","sugLado"),mais=el("button","sugMais","⋮"),menu=el("div","sugMenu"),oc=el("button","","Ocultar sugestões");
+    mais.type=oc.type="button";mais.setAttribute("aria-label","Mais opções");menu.hidden=true;
+    mais.onclick=()=>{menu.hidden=!menu.hidden};
+    /* some até o app ser aberto de novo */
+    oc.onclick=()=>{const c=document.createElement("style");c.textContent=".spSug{display:none!important}";document.head.append(c)};
+    menu.append(oc);lado.append(tudo,mais,menu);
+    top.append(el("b","","Sugestões para você"),lado);
     lista.forEach(u=>{
       const c=el("div","sugCard"),x=el("button","sugX","✕"),f=el("div","sugFoto"),b=el("button","sugSeg",u.volta?"Seguir de volta":"Seguir");
       stFoto(f,u.foto,u.nome);if(!u.foto&&u.avatar)f.textContent=u.avatar;
@@ -7305,7 +7332,7 @@ html body #moeda .mBonus{position:absolute;z-index:2;left:1px;right:1px;bottom:0
 </style>
 <style id="spMoedaContagem">
 html body #moeda .mAnel>svg{display:block;position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
-html body #moeda .mAnel .mP{stroke:#FFC933}
+html body #moeda .mAnel .mP{stroke:url(#spGradAnel) #9b6cf6}
 html body #moeda.pausa .mAnel .mP,html body #moeda.limite .mAnel .mP{stroke:rgba(255,255,255,.55)}
 html body #moeda.pausa .mAnel::before{animation-play-state:paused}
 html body #moeda .mSaldo{display:flex;flex-direction:column;align-items:center;left:-10px;right:-10px;bottom:-36px;padding:2px 0;border-radius:10px;background:rgba(0,0,0,.65);box-shadow:none}
@@ -7518,7 +7545,7 @@ html .spPops{margin:8px 0;padding:14px 0 16px;border:0;border-block:6px solid rg
 html .spPops>b{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;font-weight:700}
 html .spPops>b button{flex:none;height:32px;padding:0 0 0 12px;border:0;border-radius:0;background:none;color:#6f95f7;font-size:13px;font-weight:600}
 html .spPops>div{gap:8px}
-html .spPops>div button{flex:0 0 136px;height:232px;padding:0;overflow:hidden;border-radius:12px;background:#1b1e26}
+html .spPops>div button{flex:0 0 min(41.5vw,230px);height:min(70vw,388px);padding:0;overflow:hidden;border-radius:12px;background:#1b1e26}
 html .spPops img{border-radius:0}
 html .spPops>div button::after{content:"";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7v10l8-5z' fill='white'/%3E%3C/svg%3E") center/18px no-repeat}
 html .spPops span{left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:32px 8px 8px;border-radius:0;font-weight:600}
@@ -7543,7 +7570,7 @@ html .spPops span em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
     d.className="spPops";t.textContent="Pops para você";
     for(let i=0;i<Math.min(8,com.length);i++){
       const v=com[(inicio+i)%com.length],b=document.createElement("button"),m=new Image(),n=document.createElement("span");
-      b.type="button";m.loading="lazy";m.alt=v.titulo||"Vídeo";m.src=capaCld(v.src,"so_0,w_360,c_limit,q_auto:good");
+      b.type="button";m.loading="lazy";m.alt=v.titulo||"Vídeo";m.src=capaCld(v.src,"so_0,w_540,c_limit,q_auto:good");
       const q=String(nomeAutor(v)),av=document.createElement("i"),nm=document.createElement("em");av.textContent=q.charAt(0).toUpperCase();nm.textContent=q;n.append(av,nm);b.append(m,n);b.onclick=()=>abrirPop(v);l.append(b);
     }
     const tudo=document.createElement("button");tudo.type="button";tudo.textContent="Ver tudo";tudo.onclick=()=>{ir("inicio");montarFeed()};t.append(tudo);d.append(t,l);return d;
@@ -7561,6 +7588,27 @@ html .spPops span em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
   new MutationObserver(()=>{if(!espera)espera=setTimeout(colocar,250)}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<style id="spSugGrande">
+html body .spSug .sugRow{gap:2.6vw}
+html body .spSug .sugCard{flex:0 0 min(41.5vw,230px);box-sizing:border-box;height:min(54.4vw,301px);padding:min(2.4vw,13px);gap:2px}
+html body .spSug .sugFoto{flex:none;width:min(29.5vw,163px);height:min(29.5vw,163px);margin-bottom:min(1.8vw,10px);font-size:min(10vw,55px)}
+html body .spSug .sugCard strong{font-size:15px}
+html body .spSug .sugCard small{margin-bottom:0;font-size:13px}
+html body .spSug .sugSeg{margin-top:auto;padding:0;height:min(6.4vw,36px);min-height:32px;flex:none;font-size:14px}
+</style>
+<style id="spSugMenu">
+.spSug .sugLado{position:relative;display:flex;align-items:center;gap:8px}
+.spSug .sugMais{width:28px;height:32px;margin-right:-8px;padding:0;border:0;background:none;color:inherit;opacity:.7;font-size:20px;font-weight:700}
+.spSug .sugMenu{position:absolute;top:34px;right:0;z-index:5;border-radius:10px;overflow:hidden;background:#232731;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.spSug .sugMenu button{display:block;padding:12px 16px;border:0;background:none;color:#fff;font-size:14px;white-space:nowrap}
+</style>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs><linearGradient id="spGradAnel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3db8ff"/><stop offset=".5" stop-color="#9b6cf6"/><stop offset="1" stop-color="#ff5ec4"/></linearGradient></defs></svg>
+<style id="spEstrelaGiro">
+/* uma volta lenta em 6 s, parada por 60 s, e repete */
+html body #moeda .mAnel::before,html body #moeda.pausa .mAnel::before{animation:spEstrela 66s linear infinite;animation-play-state:running}
+@keyframes spEstrela{0%{transform:rotate(0)}9.09%,100%{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){html body #moeda .mAnel::before,html body #moeda.pausa .mAnel::before{animation:none}}
+</style>
 </body>
 </html>
 
