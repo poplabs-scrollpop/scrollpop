@@ -441,6 +441,7 @@ nav{background:rgba(255,255,255,.9);backdrop-filter:blur(16px);-webkit-backdrop-
 .cx p{font-size:14px;color:var(--suave);line-height:1.4}
 .cp{width:100%;border:2px solid var(--lilas-cl);border-radius:16px;padding:12px 14px;font:inherit;font-size:15px;outline:none;color:var(--texto)}
 .cp:focus{border-color:var(--azul)}
+#vTitulo:focus,#vTitulo:focus-visible{outline:0}
 .aceite{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4}
 .aceite input{margin-top:2px;width:18px;height:18px;accent-color:var(--azul)}
 #cErro{display:none;color:#B3392E;font-size:13px}
@@ -6656,7 +6657,9 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
 .mrPost h3{font-size:15px;font-weight:400;line-height:1.4;margin:10px 0;overflow-wrap:anywhere}
 .mrMidia{position:relative;margin:0 -16px;background:rgba(128,128,128,.08)}
 .mrFotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.mrFotos::-webkit-scrollbar{display:none}
-.mrFotos video{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:contain;background:#000}
+.mrVid{position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start;background:#000}
+.mrFotos video{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.mrSom{position:absolute;right:12px;bottom:12px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:15px}
 .mrFotos img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always}
 .mrNum{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px}
 .mrBolas{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 0 4px;background:var(--fundo)}.mrBolas i{width:6px;height:6px;border-radius:50%;background:rgba(128,128,128,.5)}.mrBolas i.on{background:#4f7fe0}
@@ -6777,7 +6780,14 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
   const quando=t=>{const m=Math.max(1,Math.floor((Date.now()-t)/6e4));return m<60?"há "+m+" min":m<1440?"há "+Math.floor(m/60)+" h":"há "+Math.floor(m/1440)+" d"};
 
   /* vídeo do Mural para sozinho quando sai da tela */
-  const spParaPost=new IntersectionObserver(l=>l.forEach(e=>{if(!e.isIntersecting)e.target.pause()}),{threshold:.3});
+  const spParaPost=new IntersectionObserver(l=>l.forEach(e=>{const v=e.target;
+    if(e.intersectionRatio<.6){v.dataset.vis="";v.pause();return}
+    if(v.dataset.vis||document.hidden)return;v.dataset.vis="1";v.loop=true;
+    /* todo vídeo começa com o som ligado */
+    v.muted=false;
+    v.play().catch(()=>{if(!v.dataset.vis)return;v.muted=true;v.play().catch(()=>{})});
+  }),{threshold:[0,.6]});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)document.querySelectorAll(".mrPost video").forEach(v=>v.pause())});
   function cartao(id,d){
     const c=el("article","mrPost"),cab=el("div","mrCab"),quem=el("div"),midia=el("div","mrMidia"),fotos=el("div","mrFotos"),ac=el("div","mrAc"),coms=el("div","mrComs"),ref="posts/"+id,urls=d.fotos||[];
     const meu=d.autorUid===pref.uid,pode=EH_ADMIN||meu;
@@ -6841,8 +6851,14 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
     quem.append(el("b","",d.autorNome||"Criador"),el("small","",quando(d.criado)+(d.status==="aguardando"?" · em análise":" · 🌐")));
     cab.append(el("i","",(d.autorNome||"?")[0].toUpperCase()),quem,menu);
     urls.forEach(u=>{
-      if(/\/video\/upload\//.test(u)){const v=el("video");v.controls=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="none";v.poster=posterDe(u);v.src=u;spParaPost.observe(v);
-        v.onplay=()=>document.querySelectorAll("video").forEach(x=>{if(x!==v)x.pause()});fotos.append(v);return}
+      if(/\/video\/upload\//.test(u)){const v=el("video");v.loop=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="none";v.poster=posterDe(u);v.src=u;spParaPost.observe(v);
+        v.onplay=()=>document.querySelectorAll("video").forEach(x=>{if(x!==v)x.pause()});/* como no Instagram: sem botão de play; o toque ou o botão do canto liga e desliga o som */
+        const cx=el("div","mrVid"),som=el("button","mrSom");som.type="button";
+        const pintar=()=>{som.textContent=v.muted?"🔇":"🔊";som.setAttribute("aria-label",v.muted?"Ligar o som":"Desligar o som")};
+        som.onclick=v.onclick=()=>{v.muted=!v.muted;if(v.paused)v.play().catch(()=>{})};
+        v.onvolumechange=pintar;pintar();
+        v.onloadedmetadata=()=>{if(v.videoWidth)v.style.aspectRatio=String(Math.max(v.videoWidth/v.videoHeight,9/16))};
+        cx.append(v,som);fotos.append(cx);return}
       const i=new Image();i.loading="lazy";i.decoding="async";i.alt=d.titulo;i.src=u;fotos.append(i)});
     midia.append(fotos);
     if(urls.length>1){const num=el("span","mrNum","1/"+urls.length);midia.append(num);const bolas=el("div","mrBolas");urls.forEach((u,k)=>bolas.append(el("i",k?"":"on")));midia.append(bolas);fotos.onscroll=()=>{if(!fotos.clientWidth)return;const k=Math.max(0,Math.min(urls.length-1,Math.round(fotos.scrollLeft/fotos.clientWidth)));num.textContent=(k+1)+"/"+urls.length;[...bolas.children].forEach((x,j)=>x.classList.toggle("on",j===k))}}
@@ -8185,3 +8201,18 @@ html body #dmSeg .reAbas.reLinha{display:flex;gap:0;margin:2px 12px 10px;padding
 html body #dmSeg .reAbas.reLinha button{flex:1;min-width:0;height:46px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--suave);font-size:13.5px;font-weight:600;box-shadow:none}
 html body #dmSeg .reAbas.reLinha button.on{background:none;color:var(--texto);border-bottom-color:var(--texto)}
 </style>
+
+<style>nav.comTeclado{display:none!important}</style>
+<script>
+/* a barra de baixo não sobe com o teclado: fica escondida atrás dele enquanto a pessoa digita */
+(()=>{
+  const barra=(document.getElementById("nInicio")||{}).parentElement;if(!barra)return;
+  const vv=window.visualViewport,alt=()=>vv?vv.height:innerHeight;
+  let cheia=alt(),larg=innerWidth;
+  const digitando=()=>{const e=document.activeElement;return !!e&&(e.tagName==="TEXTAREA"||e.isContentEditable||(e.tagName==="INPUT"&&!/^(checkbox|radio|range|button|submit|file|color)$/.test(e.type)))};
+  const ver=()=>{if(innerWidth!==larg){larg=innerWidth;cheia=alt()}cheia=Math.max(cheia,alt());
+    barra.classList.toggle("comTeclado",digitando()&&cheia-alt()>150)};
+  addEventListener("resize",ver);if(vv)vv.addEventListener("resize",ver);
+  document.addEventListener("focusin",ver);document.addEventListener("focusout",()=>setTimeout(ver,100));
+})();
+</script>
