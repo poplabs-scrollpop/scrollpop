@@ -320,6 +320,7 @@
         </div>
 
 <div id="view-moderation" class="view-section hidden space-y-6 animate-fade-in"><div><h1 class="text-2xl font-extrabold text-white">Moderação & Denúncias</h1><p class="text-sm text-gray-400 mt-1">Aprove vídeos e resolva denúncias.</p></div><div class="flex flex-wrap gap-2" id="abas-moderation"><button data-aba="Aguardando" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Aguardando</button>
+<button data-aba="Stories" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Stories</button>
 <button data-aba="Mural" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Mural</button>
 <button data-aba="Mural publicado" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Mural publicado</button><button data-aba="Denúncias" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Denúncias</button><button data-aba="Comentários" class="aba px-4 py-2 rounded-xl text-sm font-semibold border border-studio-border">Comentários</button></div><div id="lista-moderation" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div></div>
 <div id="view-users" class="view-section hidden space-y-6 animate-fade-in"><div><h1 class="text-2xl font-extrabold text-white">Usuários</h1><p class="text-sm text-gray-400 mt-1">Contas com perfil salvo no app.</p></div><input id="busca" placeholder="Buscar usuário..." class="w-full px-3.5 py-2.5 rounded-xl bg-studio-card border border-studio-border text-sm"><div id="lista-users" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
@@ -397,10 +398,26 @@ function cartao(titulo,sub,url){
   const acoes=el("div",null,"flex flex-wrap gap-2");c.append(acoes);c.acoes=acoes;return c;
 }
 const feito=(c,t)=>{c.remove();aviso(t);contadores()};
+/* só libera o Aprovar depois de confirmar que está limpo */
+const limpo=()=>confirm("Está tudo limpo?\n\nSó aprove se NÃO tiver: nudez ou conteúdo sexual; violência ou sangue; armas ou drogas; palavrões, ofensas ou ódio (no som, na tela e no texto); brincadeira perigosa; criança exposta; golpe ou propaganda enganosa; música ou cena de outra pessoa sem autorização.\n\nNa dúvida, toque em Cancelar.");
+function aprovar(c,texto,publicar){
+  const b=botao(texto,async()=>{if(limpo())await publicar()},"border-studio-emerald text-studio-emerald");
+  c.acoes.append(b);
+}
+async function stories(){
+  const l=(await buscar("stories",porStatus("aguardando"),F.limit(50))).filter(s=>s.expira>Date.now()&&s.url).sort((a,b)=>a.criado-b.criado);
+  return l.map(s=>{
+    const foto=s.tipo==="image",c=cartao(s.texto||"Story",s.autorNome||"?",foto?null:s.url);
+    if(foto){const i=el("img",null,"w-full max-h-80 object-contain rounded-xl bg-black");i.src=s.url;c.insertBefore(i,c.acoes)}
+    aprovar(c,"Aprovar",async()=>{await F.updateDoc(ref("stories/"+s.id),{status:"aprovado"});feito(c,"Story aprovado ✅")});
+    c.acoes.append(botao("Recusar",async()=>{if(confirm("Recusar e apagar este story?")){await F.deleteDoc(ref("stories/"+s.id));feito(c,"Story recusado ✅")}},"border-studio-crimson text-studio-crimson"));
+    return c;
+  });
+}
 function cartaoVideo(v){
   const c=cartao(v.titulo||"Sem título",(v.autorNome||"?")+" · "+v.status,v.url);
   const mudar=async(status,motivo)=>{await F.updateDoc(ref("videos/"+v.id),{status,motivo});feito(c,"Feito ✅")};
-  if(v.status!=="aprovado")c.acoes.append(botao("Aprovar",()=>mudar("aprovado",""),"border-studio-emerald text-studio-emerald"));
+  if(v.status!=="aprovado")aprovar(c,"Aprovar",()=>mudar("aprovado",""));
   if(v.status!=="recusado")c.acoes.append(botao(v.status==="aprovado"?"Retirar":"Recusar",async()=>{const m=prompt("Motivo (a pessoa verá):","Não atende às regras da comunidade.");if(m!==null)await mudar("recusado",m)},"border-studio-amber text-studio-amber"));
   c.acoes.append(botao("Apagar",async()=>{if(confirm("Apagar de vez?")){await F.deleteDoc(ref("videos/"+v.id));feito(c,"Apagado ✅")}},"border-studio-crimson text-studio-crimson"));
   return c;
@@ -410,7 +427,7 @@ function cartaoPost(p){
   const c=cartao(p.titulo||"Sem título",(p.autorNome||"?")+" · "+p.status),fotos=el("div",null,"flex gap-2 overflow-x-auto");
   for(const u of p.fotos||[]){const v=u.includes("/video/upload/"),i=el(v?"video":"img",null,"w-full shrink-0 max-h-80 object-contain rounded-xl bg-black");i.src=u;if(v)i.controls=true;else i.loading="lazy";fotos.append(i)}
   c.insertBefore(fotos,c.acoes);
-  if(p.status!=="aprovado")c.acoes.append(botao("Aprovar",async()=>{await F.updateDoc(ref("posts/"+p.id),{status:"aprovado"});feito(c,"Post aprovado ✅")},"border-studio-emerald text-studio-emerald"));
+  if(p.status!=="aprovado")aprovar(c,"Aprovar",async()=>{await F.updateDoc(ref("posts/"+p.id),{status:"aprovado"});feito(c,"Post aprovado ✅")});
   c.acoes.append(botao("Apagar",async()=>{if(confirm("Apagar este post?")){await F.deleteDoc(ref("posts/"+p.id));feito(c,"Apagado ✅")}},"border-studio-crimson text-studio-crimson"));
   return c;
 }
@@ -439,7 +456,7 @@ async function comentarios(){
       c.acoes.append(botao("Excluir",async()=>{await F.deleteDoc(ref("videos/"+v.id+"/comentarios/"+m.id));feito(c,"Excluído ✅")},"border-studio-crimson text-studio-crimson"));r.push(c)}
   return r;
 }
-const fontes={Aguardando:async()=>(await videos("aguardando")).map(cartaoVideo),Mural:()=>posts("aguardando"),"Mural publicado":()=>posts("aprovado"),"Denúncias":denuncias,"Comentários":comentarios,
+const fontes={Aguardando:async()=>(await videos("aguardando")).map(cartaoVideo),Stories:stories,Mural:()=>posts("aguardando"),"Mural publicado":()=>posts("aprovado"),"Denúncias":denuncias,"Comentários":comentarios,
   Publicados:async()=>(await videos("aprovado")).map(cartaoVideo),Recusados:async()=>(await videos("recusado")).map(cartaoVideo)};
 const atual={moderation:"Aguardando",videos:"Publicados"},vez={};
 

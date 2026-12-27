@@ -1020,7 +1020,7 @@ function spAdiantar(card){
   if(!m.paused&&m.readyState>=3)ir();else m.addEventListener("playing",ir,{once:true});
 }
 function spFluido(u){
-  return String(u||"").replace(/(res\.cloudinary\.com\/[^\/]+\/video\/upload\/)(q_auto:good,w_1080,c_limit\/|(?=v\d+\/))/,"$1f_mp4,vc_h264,"+(spRedeFraca()||spFraco()?"q_auto:eco,w_480":"q_auto:good,w_720")+",c_limit/");
+  return String(u||"").replace(/(res\.cloudinary\.com\/[^\/]+\/video\/upload\/)(q_auto:good,w_1080,c_limit\/|(?=v\d+\/))/,"$1f_mp4,vc_h264,"+(spRedeFraca()||spFraco()?"q_auto:good,w_720":"q_auto:good,w_1080")+",c_limit/");
 }
 function spCarregar(v){
   if(v.dataset.capa){const pu=v.dataset.capa,im=new Image();delete v.dataset.capa;im.onload=()=>{v.poster=pu};im.src=pu}
@@ -2144,7 +2144,7 @@ async function stCarregar(force){
       try{
         const q=await FS.getCollection({reference:"stories",compositeFilter:{type:"and",queryConstraints:[igual("autorUid",u)]},queryConstraints:[{type:"limit",limit:30}]});
         const agora=Date.now(),sn=q.snapshots||[];
-        const itens=sn.map(x=>Object.assign({id:x.id},x.data||{})).filter(x=>x.expira>agora&&x.url).sort((a,b)=>a.criado-b.criado);
+        const itens=sn.map(x=>Object.assign({id:x.id},x.data||{})).filter(x=>x.expira>agora&&x.url&&(u===pref.uid||x.status==="aprovado")).sort((a,b)=>a.criado-b.criado);
         if(u===pref.uid)sn.forEach(x=>{if(((x.data||{}).expira||0)<=agora)FS.deleteDocument({reference:"stories/"+x.id}).catch(()=>{})});
         if(itens.length)grupos.push({uid:u,nome:(await spPessoa(u)).nome||itens[0].autorNome||"Pessoa",foto:itens[0].autorFoto||"",itens,meu:u===pref.uid});
       }catch(e){}
@@ -2288,7 +2288,7 @@ function stEditor(blob){
       n.forEach(x=>{const b=el("button","","@"+x);b.onclick=()=>{tx.value=(tx.value+" @"+x).trim().slice(0,150);limpar()};painel.append(b)})};
     leg.append(bt("M4 5h10M4 5v14h14v-8M6 17l4-5 4 5M18 2v6M15 5h6","Adicionar foto",()=>inp.click()),tx,bt("M16 12a4 4 0 1 1-4-4 4 4 0 0 1 4 4v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-4 7.5","Marcar pessoa",marcar),inp);
     const env=bt("M3 4l18 8-18 8 3-8zM6 12h8","Publicar",()=>{limpar();env.disabled=true;desenhar();
-      cv.toBlob(async b=>{try{await stPublicar(b,"image",tx.value.trim(),p=>{quem.textContent="Enviando "+p+"%"});fechar();aviso("Story publicado ✨");stUlt=0;stCarregar(true);stProximo()}
+      cv.toBlob(async b=>{try{await stPublicar(b,"image",tx.value.trim(),p=>{quem.textContent="Enviando "+p+"%"});fechar();aviso("Story enviado para aprovação ⏳");stUlt=0;stCarregar(true);stProximo()}
         catch(e){env.disabled=false;quem.textContent="Seu story · seguidores";aviso("Não deu para publicar agora. Confira a internet e tente de novo.")}},"image/jpeg",.87)});
     env.className="seEnv";const quem=el("span","","Seu story · seguidores");pe.append(quem,env);
     dica.onclick=filtros;area.append(cv);o.append(topo,area,painel,dica,leg,pe);stRaiz().append(o);desenhar();
@@ -2307,7 +2307,7 @@ function stPrevia(blob,tipo){
   const fechar=()=>{o.remove();URL.revokeObjectURL(url);window.__fechaStory=null};window.__fechaStory=fechar;bc.onclick=fechar;
   bp.onclick=async()=>{
     bp.disabled=true;bc.disabled=true;bp.textContent="Enviando 0%";
-    try{await stPublicar(blob,tipo,tx.value.trim(),p=>{bp.textContent="Enviando "+p+"%"});fechar();aviso("Story publicado ✨");stUlt=0;stCarregar(true);stProximo()}
+    try{await stPublicar(blob,tipo,tx.value.trim(),p=>{bp.textContent="Enviando "+p+"%"});fechar();aviso("Story enviado para aprovação ⏳");stUlt=0;stCarregar(true);stProximo()}
     catch(e){bp.disabled=false;bc.disabled=false;bp.textContent="Publicar";aviso("Não deu para publicar agora. Confira a internet e tente de novo.")}
   };
 }
@@ -2317,7 +2317,7 @@ async function stPublicar(blob,tipo,texto,onp){
   const j=await cldEnviar("https://api.cloudinary.com/v1_1/"+CLD_CLOUD+"/auto/upload",fd,onp);
   const url=tipo==="image"?"https://res.cloudinary.com/"+CLD_CLOUD+"/image/upload/q_auto,w_1080,c_limit/"+j.public_id+"."+(j.format||"jpg"):urlLeve(j);
   const criado=Date.now();
-  await FS.setDocument({reference:"stories/"+pref.uid+"_"+criado,data:{autorUid:pref.uid,autorNome:eu.nome,autorFoto:pref.fotoUrl||"",tipo,url,texto,criado,expira:criado+ST_DUR}});
+  await FS.setDocument({reference:"stories/"+pref.uid+"_"+criado,data:{autorUid:pref.uid,autorNome:eu.nome,autorFoto:pref.fotoUrl||"",tipo,url,texto,criado,expira:criado+ST_DUR,status:"aguardando"}});
 }
 function stAbrir(uid){
   const ordem=stOrdem();let gi=ordem.findIndex(g=>g.uid===uid);if(gi<0)return;
@@ -3256,6 +3256,26 @@ $("#admin").onclick=async()=>{
   if(criar){if(n.length<4||n.length>8)return aviso("PIN: 4 a 8 números");pref.pin=await hashPin(n);salvarPref();ir("admV");return}
   if(await hashPin(n)===pref.pin)ir("admV");else aviso("PIN incorreto");
 };
+function perguntarLimpo(){return dialogo({t:"Está tudo limpo?",p:"Só publique se NÃO tiver: nudez ou conteúdo sexual; violência ou sangue; armas ou drogas; palavrões, ofensas ou ódio (no som, na tela e no título); brincadeira perigosa; criança exposta; golpe ou propaganda enganosa; música ou cena de outra pessoa sem autorização. Na dúvida, não publique.",botoes:[["Voltar",0],["Está limpo, publicar",1,"p"]]});}
+/* stories esperando aprovação */
+async function montarAdmStories(l){
+  const cx=el("div","");l.append(cx);cx.append(el("h3","","Stories aguardando"));
+  let itens;
+  try{const q=await FS.getCollection({reference:"stories",compositeFilter:{type:"and",queryConstraints:[igual("status","aguardando")]},queryConstraints:[{type:"limit",limit:50}]});
+    itens=(q.snapshots||[]).map(x=>Object.assign({id:x.id},x.data||{})).filter(x=>x.expira>Date.now()&&x.url).sort((a,b)=>a.criado-b.criado)}
+  catch(e){cx.append(el("div","dica","Não consegui carregar os stories. Confira a internet e as regras do Firebase."));return}
+  if(!itens.length)cx.append(el("div","dica","Nenhum story aguardando."));
+  itens.forEach(it=>{
+    const d=el("div","adm"),foto=it.tipo==="image",m=el(foto?"img":"video");m.src=it.url;m.style.maxWidth="100%";
+    const b1=el("button","btn p","Publicar"),b2=el("button","btn s","Não publicar");
+    if(!foto){m.controls=true;m.preload="metadata";m.setAttribute("playsinline","")}
+    b1.onclick=async()=>{const ok=await perguntarLimpo();if(!ok.val)return;
+      try{await FS.updateDocument({reference:"stories/"+it.id,data:{status:"aprovado"}});d.remove();aviso("Story publicado")}catch(e){aviso("Sem permissão ou sem conexão.")}};
+    b2.onclick=async()=>{try{await FS.deleteDocument({reference:"stories/"+it.id});d.remove();aviso("Story recusado")}catch(e){aviso("Sem permissão ou sem conexão.")}};
+    const bs=el("div","bts");bs.append(b2,b1);
+    d.append(m,el("strong","",it.texto||"Story"),el("small","","Enviado por "+(it.autorNome||"")),bs);cx.append(d);
+  });
+}
 function montarAdm(){
   const pend=videos.filter(v=>v.status==="aguardando").sort((a,b)=>a.criado-b.criado);
   const pub=videos.filter(v=>v.autor==="eu"&&v.status==="aprovado");
@@ -3269,13 +3289,14 @@ function montarAdm(){
     const d=el("div","adm");
     const vd=el("video");vd.src=v.src;vd.controls=true;vd.preload="metadata";vd.setAttribute("playsinline","");
     const b1=el("button","btn p","Publicar"),b2=el("button","btn s","Não publicar");
-    b1.onclick=()=>{v.status="aprovado";v.motivo="";nuvemModerar(v);salvarVideo(v);recado("✅","Seu vídeo "+v.titulo+" foi publicado.");montarAdm();montarFeed();aviso("Vídeo publicado")};
+    b1.onclick=async()=>{const ok=await perguntarLimpo();if(!ok.val)return;v.status="aprovado";v.motivo="";nuvemModerar(v);salvarVideo(v);recado("✅","Seu vídeo "+v.titulo+" foi publicado.");montarAdm();montarFeed();aviso("Vídeo publicado")};
     b2.onclick=async()=>{const r=await dialogo({t:"Não publicar",p:"Motivo (opcional). A pessoa verá este texto.",campo:"",botoes:[["Cancelar",0],["Recusar",1,"p"]]});if(!r.val)return;v.status="recusado";v.motivo=r.txt.trim().slice(0,200);nuvemModerar(v);salvarVideo(v);recado("⚠️","Seu vídeo "+v.titulo+" não foi publicado.");montarAdm();aviso("Vídeo recusado")};
     const bs=el("div","bts");bs.append(b2,b1);
     d.append(vd,el("strong","",v.titulo),el("small","","Enviado por "+(v.nuvem&&v.autor!=="eu"?v.autor:eu.nome)),bs);
     if(v.cena){const c=el("div","dica","🎬 "+v.cena.obra+" · autorizado por "+v.cena.titular+" "),a=el("a","","Ver comprovante");a.href=typeof v.cena.prova==="string"?v.cena.prova:URL.createObjectURL(v.cena.prova);a.target="_blank";c.append(a);d.insertBefore(c,bs)}
     l.append(d);
   });
+  if(EH_ADMIN&&cartOn())montarAdmStories(l);
   if(pub.length){
     l.append(el("h3","","Publicados"));
     pub.forEach(v=>{const d=el("div","adm lin");d.append(el("span","",v.titulo));const b=el("button","btn s","Retirar");b.onclick=()=>{v.status="recusado";v.motivo="Removido pela moderação.";nuvemModerar(v);salvarVideo(v);montarAdm();montarFeed()};d.append(b);l.append(d)});
