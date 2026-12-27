@@ -1039,7 +1039,7 @@ const obs=new IntersectionObserver(es=>{
 
 function marcaDagua(v,pos){
   const w=el("div","marca "+pos),n=nomeAutor(v);
-  const u=String(n); /* a marca mostra o mesmo nome do perfil */
+  const u="@"+(String((v.autor==="eu"?eu.user:v.autorUser)||n).replace(/[^a-zA-Z0-9_.]/g,"").slice(0,30)||"scrollpop"); /* mesmo @ do vídeo baixado */
   w.innerHTML='<span class="mLg"><svg viewBox="0 0 32 32"><path d="M12 9v14l11-7z" fill="#fff"/><path d="M25 3.5l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#fff"/></svg></span><b>ScrollPop</b>';
   w.append(el("small","",u));
   return w;
@@ -7303,6 +7303,22 @@ html body #moeda .mBonus{position:absolute;z-index:2;left:1px;right:1px;bottom:0
 @keyframes mGira{to{transform:rotate(12deg) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){html body #moeda .mAnel::before{animation:none}}
 </style>
+<style id="spMoedaContagem">
+html body #moeda .mAnel>svg{display:block;position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
+html body #moeda .mAnel .mP{stroke:#4dff9a}
+html body #moeda.pausa .mAnel .mP,html body #moeda.limite .mAnel .mP{stroke:rgba(255,255,255,.55)}
+html body #moeda.pausa .mAnel::before{animation-play-state:paused}
+html body #moeda .mSaldo{display:flex;flex-direction:column;align-items:center;left:-10px;right:-10px;bottom:-36px;padding:2px 0;border-radius:10px;background:rgba(0,0,0,.65);box-shadow:none}
+html body #moeda .mSaldo b{color:#FFD35A;font-size:13px;line-height:1.2}
+html body #moeda .mSaldo small{display:block;color:#fff;font-size:10px;line-height:1.2;white-space:nowrap}
+</style>
+<style id="spMarcaArroba">
+html #feed .marca{grid-template-columns:28px auto;column-gap:5px;row-gap:3px;opacity:.82;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+html #feed .marca .mLg{width:28px;height:28px}
+html #feed .marca b{font-size:18px;font-weight:700;letter-spacing:-.2px;line-height:1}
+html #feed .marca small{padding-left:3px;font-size:12px;font-weight:600;line-height:1.2;opacity:.9}
+html #feed.mfade .marca{opacity:0}
+</style>
 <style id="spCamera">
 #estudio .esDur{margin:0 0 12px;gap:14px;align-items:center}
 #estudio .esDur button{padding:8px 12px;border-radius:20px}
@@ -7482,6 +7498,41 @@ html body #moeda .mBonus{position:absolute;z-index:2;left:1px;right:1px;bottom:0
     if(n){n.click();if(navigator.vibrate)navigator.vibrate(10)}
   },{passive:true});
 })();</script>
+<style id="spPopsCss">
+.spPops{margin:14px 0;padding:12px 0;border-block:1px solid rgba(128,128,128,.2)}
+.spPops>b{display:block;margin-bottom:10px;font-size:15px}
+.spPops>div{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.spPops button{flex:0 0 132px;height:220px;position:relative;padding:2px;border:0;border-radius:24px 8px;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);scroll-snap-align:start}
+.spPops img{width:100%;height:100%;object-fit:cover;border-radius:22px 6px;display:block}
+.spPops span{position:absolute;left:2px;right:2px;bottom:2px;padding:22px 8px 8px;border-radius:0 0 6px 22px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-size:12px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<script id="spPops">
+(()=>{
+  const faixa=inicio=>{
+    const com=videos.filter(v=>v.autor!=="eu"&&capaCld(v.src,"so_0,w_360,c_limit,q_auto:good"));
+    if(!com.length)return null;
+    const d=document.createElement("div"),t=document.createElement("b"),l=document.createElement("div");
+    d.className="spPops";t.textContent="Pops para você";
+    for(let i=0;i<Math.min(8,com.length);i++){
+      const v=com[(inicio+i)%com.length],b=document.createElement("button"),m=new Image(),n=document.createElement("span");
+      b.type="button";m.loading="lazy";m.alt=v.titulo||"Vídeo";m.src=capaCld(v.src,"so_0,w_360,c_limit,q_auto:good");
+      n.textContent=nomeAutor(v);b.append(m,n);b.onclick=()=>abrirNoFeed(v);l.append(b);
+    }
+    d.append(t,l);return d;
+  };
+  let espera=0;
+  const colocar=()=>{
+    espera=0;
+    const posts=[...document.querySelectorAll(".mrPost")];
+    posts.forEach((post,i)=>{
+      /* depois do 1º post e, daí em diante, a cada 4 */
+      if(i%4!==0||post.nextElementSibling?.classList.contains("spPops"))return;
+      const f=faixa(i*2);if(f)post.after(f);
+    });
+  };
+  new MutationObserver(()=>{if(!espera)espera=setTimeout(colocar,250)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
 
