@@ -4850,10 +4850,16 @@ adsAbertura();
     [98,327].forEach(function(i){var p=P(i);m.beginPath();m.arc(p[0],p[1],w*.035,0,7);m.fill()});
     a.filter="none";a.globalCompositeOperation="destination-in";a.drawImage(pm,0,0);
     g.save();g.globalAlpha=.68;g.drawImage(pc,x,y,tw*4,th*4);g.restore();
+    g.save();g.globalCompositeOperation="soft-light";
+    g.beginPath();
+    [[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146],[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]].forEach(function(l){l.forEach(function(i,n){var p=P(i);n?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])});g.closePath()});
+    g.fillStyle="rgba(215,40,90,.55)";g.fill("evenodd");
+    [50,280].forEach(function(i){var p=P(i),r=w*.16,b=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);b.addColorStop(0,"rgba(255,80,110,.45)");b.addColorStop(1,"rgba(255,80,110,0)");g.fillStyle=b;g.fillRect(p[0]-r,p[1]-r,r*2,r*2)});
+    g.restore();
   }
   function mascara(g,cv){
     if((!st.masc&&!st.belo&&st.mini>26)||!rosto)return;
-    var pts,agora=performance.now();if(agora-(st.tDet||0)<80){pts=st.ult}else{try{if(peq.width!==270){peq.width=270;peq.height=480}peq.getContext("2d").drawImage(cv,0,0,270,480);pts=rosto.detectForVideo(peq,agora).faceLandmarks[0]}catch(e){return}st.tDet=agora;st.ult=pts}
+    var pts,agora=performance.now();if(agora-(st.tDet||0)<100){pts=st.ult}else{try{if(peq.width!==270){peq.width=270;peq.height=480}peq.getContext("2d").drawImage(cv,0,0,270,480);pts=rosto.detectForVideo(peq,agora).faceLandmarks[0]}catch(e){return}st.tDet=agora;st.ult=pts}
     if(!pts){antes=null;return}
     if(antes){
       var mov=[1,10,33,152,263].reduce(function(t,i){return t+Math.hypot(pts[i].x-antes[i].x,pts[i].y-antes[i].y)},0)/5;
@@ -4944,10 +4950,11 @@ adsAbertura();
         ultimo=v.currentTime;
         var W=cv.width,H=cv.height,k=Math.max(W/vw,H/vh)*(st.zoom||1),w=vw*k,h=vh*k;
         var fx=FILTROS[st.filtro][1];if(st.claro)fx=(fx==="none"?"":fx+" ")+"brightness(1.3) contrast(1.05)";
-        else if(st.belo&&fx==="none")fx="brightness(1.05) contrast(.97)";
+        
         g.save();var css=st.rec?"none":fx;if(cv.style.filter!==css)cv.style.filter=css;if(st.rec&&fx!=="none")g.filter=fx;
         if(st.frente){g.translate(W,0);g.scale(-1,1)}
         g.drawImage(v,(W-w)/2,(H-h)/2,w,h);g.restore();
+        if(st.belo){g.save();g.globalCompositeOperation="soft-light";g.fillStyle="rgba(255,244,238,.34)";g.fillRect(0,0,W,H);g.restore()}
         if(st.efeito===1){g.save();g.translate(W,0);g.scale(-1,1);g.drawImage(cv,0,0,W/2,H,0,0,W/2,H);g.restore()}
         if(st.efeito===2){var gr=g.createRadialGradient(W/2,H/2,W*.35,W/2,H/2,H*.65);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.75)");g.fillStyle=gr;g.fillRect(0,0,W,H)}
         mascara(g,cv);
@@ -5028,7 +5035,7 @@ adsAbertura();
     atualizarEnvio();ir("enviarV");aviso("Vídeo pronto! Escreva o título e envie");
   }
   function abrir(){
-    montar();brilho(1);st.belo=false,$e("#esMag").classList.remove("on"),st.aberto=true,st.claro=false,$e("#esClaro").classList.remove("on");raiz.classList.add("on");$e("#esSem").classList.remove("on");fecharRev();abrirCam();
+    montar();brilho(1);st.belo=true,$e("#esMag").classList.add("on"),carregarRosto(),st.aberto=true,st.claro=false,$e("#esClaro").classList.remove("on");raiz.classList.add("on");$e("#esSem").classList.remove("on");fecharRev();abrirCam();
   }
   function fechar(manter){
     if(!raiz)return;brilho(-1),st.aberto=false;parar();raiz.classList.remove("on");
@@ -6833,6 +6840,7 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
   document.addEventListener("visibilitychange",()=>{if(document.hidden)document.querySelectorAll(".mrPost video").forEach(v=>v.pause())});
   function cartao(id,d){
     const c=el("article","mrPost"),cab=el("div","mrCab"),quem=el("div"),midia=el("div","mrMidia"),fotos=el("div","mrFotos"),ac=el("div","mrAc"),coms=el("div","mrComs"),ref="posts/"+id,urls=d.fotos||[];
+    c.spDados=d;
     const meu=d.autorUid===pref.uid,pode=EH_ADMIN||meu;
     const enviarPost=async()=>{
       const dados={title:"ScrollPop",text:d.titulo+"\n"+urls[0]};
@@ -7018,6 +7026,14 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
     ac.append(pop,com,env,sal);
     env.setAttribute("aria-label","Enviar");com.setAttribute("aria-label","Comentários");
     c.append(cab,el("h3","",d.titulo),midia,stats,ac);
+    /* barra de comentário: campo e três reações; a pessoa confirma o envio */
+    {const rap=el("div","spRap"),ini=String(eu.nome||"?").charAt(0).toUpperCase();
+     const abre=t=>{com.click();
+       setTimeout(()=>{const i=document.querySelector(".mrVeu .novocom input");if(i){if(t){i.value=t;i.dispatchEvent(new Event("input",{bubbles:true}))}i.focus()}},350)};
+     const campo=botao("",()=>abre(""),"spCampo");campo.append(el("i","",ini),el("span","","Adicione um comentário…"));
+     rap.append(campo);
+     ["❤️","🔥","👏"].forEach(t=>{const b=botao(t,()=>abre(t),"spEmo");b.setAttribute("aria-label","Comentar "+t);rap.append(b)});
+     c.append(rap)}
     const foto=cab.firstChild,tit=c.querySelector("h3");
     /* X: esconde o post deste aparelho */
     const fechaPost=botao("✕",()=>ocultar());
@@ -7608,6 +7624,113 @@ html body .spSug .sugSeg{margin-top:auto;padding:0;height:min(6.4vw,36px);min-he
 html body #moeda .mAnel::before,html body #moeda.pausa .mAnel::before{animation:spEstrela 66s linear infinite;animation-play-state:running}
 @keyframes spEstrela{0%{transform:rotate(0)}9.09%,100%{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){html body #moeda .mAnel::before,html body #moeda.pausa .mAnel::before{animation:none}}
+</style>
+<style id="spPaposCss">
+.spPapos{padding:14px 0 16px;margin:8px 0;border-block:6px solid rgba(128,128,128,.1)}
+.spPapos header{display:flex;align-items:center;gap:10px;padding:0 4px 12px}
+.spPapos header>i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);color:#fff;font-style:normal;font-size:18px}
+.spPapos header b{display:block;font-size:15px}.spPapos header small{display:block;opacity:.65;font-size:12px}
+.spPapos>div{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.spPapos>div button{flex:0 0 82%;scroll-snap-align:center;box-sizing:border-box;padding:14px;border:1px solid rgba(128,128,128,.22);border-radius:16px;background:rgba(128,128,128,.09);color:inherit;text-align:left;font:inherit}
+.spPapos>div button b{font-size:14px}.spPapos>div button small{opacity:.6;font-size:12px;margin-left:6px}
+.spPapos p{margin:10px 0 12px;font-size:16px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.spPapos em{font-style:normal;font-size:13px;font-weight:600;color:#6f95f7}
+</style>
+<script id="spPapos">
+(()=>{
+  let espera=0;
+  const colocar=()=>{
+    espera=0;
+    const posts=[...document.querySelectorAll(".mrPost")];
+    const com=posts.filter(p=>p.spDados&&p.spDados.titulo&&p.spDados.status!=="aguardando").slice(0,8);
+    /* depois da 3ª publicação (ou da última, se houver menos), uma vez só */
+    const alvo=posts[Math.min(2,posts.length-1)];
+    if(com.length<2||!alvo||alvo.parentNode.querySelector(".spPapos"))return;
+    const cria=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+    const box=cria("div"),cab=cria("header"),tx=cria("div"),trilho=cria("div");box.className="spPapos";
+    const nomes=[...new Set(com.map(p=>p.spDados.autorNome||"Criador"))];
+    tx.append(cria("b","Papos do ScrollPop"),cria("small",nomes.length>1?nomes[0]+" e outras "+(nomes.length-1)+" pessoas publicaram":nomes[0]+" publicou"));
+    cab.append(cria("i","💬"),tx);
+    com.forEach(post=>{
+      const d=post.spDados,b=cria("button");b.type="button";
+      b.append(cria("b",d.autorNome||"Criador"),cria("small",new Date(d.criado).toLocaleDateString("pt-BR",{day:"numeric",month:"short"})),cria("p",d.titulo),cria("em","Ver publicação"));
+      b.onclick=()=>post.scrollIntoView({behavior:"smooth",block:"start"});
+      trilho.append(b);
+    });
+    box.append(cab,trilho);alvo.after(box);
+  };
+  new MutationObserver(()=>{if(!espera)espera=setTimeout(colocar,400)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style id="spVerCss">
+.spVer{position:fixed;inset:0;z-index:200;background:#000;color:#fff}
+.spVer>div{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.spVer section{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.spVer video{width:100%;height:100%;object-fit:contain}
+.spVer section p{position:absolute;left:16px;right:16px;bottom:56px;margin:0;pointer-events:none;text-shadow:0 1px 4px #000;font-size:14px}
+.spVer section p b{display:block;font-size:15px}
+.spVer nav{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 6px 22px;background:linear-gradient(rgba(0,0,0,.7),transparent)}
+.spVer nav button{border:0;background:none;color:#fff;font:inherit;min-height:40px}
+.spVer nav span{display:flex;justify-content:center;gap:8px}
+.spVer nav span button{padding:0 14px;border-radius:999px;font-weight:700;font-size:16px;opacity:.7;display:flex;align-items:center;gap:6px}
+.spVer nav span button.on{opacity:1;background:linear-gradient(135deg,#4a7ff5,#8d6cf6)}
+.spVer nav i{width:20px;height:20px;margin-left:-10px;display:grid;place-items:center;border-radius:7px;background:#3a4054;border:1.5px solid #000;font-style:normal;font-size:10px}
+.spVer nav i:first-of-type{margin-left:0}
+.spVer .vazio{display:grid;place-items:center;height:100%;padding:32px;text-align:center;box-sizing:border-box}
+</style>
+<script id="spVer">
+/* toque no vídeo do Mural: tela cheia com abas Pops e Amigos */
+document.addEventListener("click",e=>{
+  const o=e.target.closest&&e.target.closest(".mrPost video");
+  if(!o)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const cria=(t,x)=>{const n=document.createElement(t);if(x)n.textContent=x;return n};
+  const d=o.closest(".mrPost").spDados||{},primeiro={src:o.currentSrc||o.src,nome:d.autorNome||"Criador",titulo:d.titulo||"",t:o.currentTime};
+  const liberado=v=>v.src&&(!v.status||v.status==="aprovado")&&!pref.ocultos.includes(v.id)&&!pref.bloq.includes(v.autor)&&!(pref.bloqUid||{})[v.autorUid]&&!(pref.silen||{})[v.autorUid]&&livre(v);
+  const item=v=>({src:v.src,nome:String(nomeAutor(v)),titulo:v.titulo||"",autor:v.autor});
+  const todos=videos.filter(liberado).map(item),amigos=todos.filter(v=>pref.seg.includes(v.autor)||pref.seg.includes(v.nome));
+  const tela=cria("div"),trilho=cria("div"),nav=cria("nav"),volta=cria("button","←"),abas=cria("span");
+  tela.className="spVer";tela.dataset.camada="1";volta.type="button";volta.setAttribute("aria-label","Voltar");volta.onclick=()=>tela.remove();
+  const soltar=v=>{v.pause();if(v.getAttribute("src")){v.removeAttribute("src");v.load()}};
+  let olho;
+  const montar=lista=>{
+    if(olho)olho.disconnect();trilho.querySelectorAll("video").forEach(soltar);trilho.textContent="";trilho.scrollTop=0;
+    if(!lista.length){const z=cria("div","Siga criadores para ver os vídeos deles aqui.");z.className="vazio";trilho.append(z);return}
+    olho=new IntersectionObserver(l=>l.forEach(x=>{
+      const v=x.target.querySelector("video");
+      if(x.intersectionRatio<.6){soltar(v);return}
+      v.src=x.target.dado.src;const t=x.target.dado.t;if(t){v.addEventListener("loadedmetadata",()=>{v.currentTime=t},{once:true});x.target.dado.t=0}
+      v.play().catch(()=>{});
+    }),{root:trilho,threshold:[0,.6]});
+    lista.forEach(dado=>{
+      const sec=cria("section"),v=cria("video"),leg=cria("p");sec.dado=dado;
+      v.loop=true;v.preload="none";v.setAttribute("playsinline","");v.onclick=()=>v.paused?v.play().catch(()=>{}):v.pause();
+      leg.append(cria("b",dado.nome),dado.titulo);sec.append(v,leg);trilho.append(sec);olho.observe(sec);
+    });
+  };
+  const listas=[["Pops",()=>[primeiro,...todos.filter(v=>v.src!==primeiro.src)]],["Amigos",()=>amigos.map(v=>({...v}))]];
+  listas.forEach(([nome,lista],i)=>{
+    const b=cria("button",nome);b.type="button";
+    if(i)[...new Set(amigos.map(v=>v.nome))].slice(0,3).forEach(n=>b.append(cria("i",n.charAt(0).toUpperCase())));
+    b.onclick=()=>{abas.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));montar(lista())};
+    abas.append(b);
+  });
+  nav.append(volta,abas);tela.append(trilho,nav);o.pause();document.body.append(tela);abas.firstChild.click();
+  /* ao fechar (seta ou botão voltar), para o som e volta ao post */
+  const fim=new MutationObserver(()=>{
+    if(tela.isConnected)return;
+    fim.disconnect();if(olho)olho.disconnect();trilho.querySelectorAll("video").forEach(soltar);
+    if(o.isConnected&&o.offsetParent)o.play().catch(()=>{});
+  });
+  fim.observe(document.body,{childList:true});
+},true);
+</script><style id="spRapCss">
+.mrPost .spRap{display:flex;align-items:center;gap:2px;padding:6px 0 2px}
+.mrPost .spRap button{min-height:40px;padding:0;border:0;background:none;color:inherit}
+.mrPost .spRap .spCampo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;margin-right:6px;text-align:left}
+.mrPost .spRap i{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);color:#fff;font-style:normal;font-size:12px;font-weight:700}
+.mrPost .spRap span{font-size:13px;opacity:.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrPost .spRap .spEmo{flex:none;width:34px;font-size:17px}
 </style>
 </body>
 </html>
