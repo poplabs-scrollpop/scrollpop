@@ -752,7 +752,7 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
   </nav>
   <div id="veu"></div>
   <div id="folha"><h3 id="cTit">Comentários</h3><button id="cX" type="button" aria-label="Fechar">✕</button><div id="lista"></div><div id="cEmo"></div>
-    <div class="novocom"><input id="cTxt" placeholder="Adicionar comentário…" maxlength="200"><button type="button" id="cArr" aria-label="Mencionar">@</button><button id="cEnv" aria-label="Enviar">➤</button></div>
+    <div class="novocom"><span id="cEu" aria-hidden="true"></span><div class="cCampo"><input id="cTxt" placeholder="Adicionar comentário…" maxlength="200" enterkeyhint="send"><button type="button" id="cArr" aria-label="Mencionar">@</button><button id="cEnv" aria-label="Enviar">➤</button></div></div>
   </div>
   <div id="aviso"></div>
   <div id="cad"><div class="cx">
@@ -1613,9 +1613,32 @@ const CONQ=[
   {e:"🏆",t:"Constância",d:"Check-in de 7 dias",ok:()=>(pref.emblemas||[]).includes("🏆")},
   {e:"💎",t:"Colecionador de brilho",d:"Comprar um emblema",ok:()=>(pref.emblemas||[]).includes("💎")||(pref.emblemas||[]).includes("🌈")}
 ];
+/* prêmio por completar todas as conquistas (uma única vez) */
+const PREMIO_BR=100,PREMIO_SELO="👑";
+function premioConq(){
+  if(!pref.conta)return;
+  if(!pref.premioConq){
+    if(!CONQ.every(c=>c.ok()))return;
+    pref.premioConq={quando:Date.now(),pago:0,visto:0};salvarPref();
+  }
+  const p=pref.premioConq;
+  pref.emblemas=pref.emblemas||[];
+  if(!pref.emblemas.includes(PREMIO_SELO)){pref.emblemas.push(PREMIO_SELO);salvarPref()}
+  /* respeita o limite diário: o que não couber hoje entra nos próximos dias */
+  if(p.pago<PREMIO_BR){const n=ganharBr(PREMIO_BR-p.pago,"Prêmio das conquistas",null,true);if(n>0){p.pago+=n;salvarPref()}}
+  if(!p.visto&&!document.hidden&&!document.querySelector("#dlg.on,#login.on,#cad.on,#sms.on,#boas.on,#onb.on,#regras.on,#folha.on,#opcV.on,#estudio.on,[data-camada],.obVeu,.stOv")){
+    p.visto=1;salvarPref();recado("👑","Você virou Lenda do ScrollPop!","brilhos");
+    dialogo({t:"👑 Lenda do ScrollPop",p:"Você completou todas as conquistas! Ganhou o selo no perfil e "+PREMIO_BR+" Brilhos"+(p.pago<PREMIO_BR?" (parte entra nos próximos dias, por causa do limite diário).":"."),botoes:[["Oba!",1,"p"]]});
+    if(atualV==="perfil")montarPerfil();
+  }
+}
+setInterval(()=>{try{premioConq()}catch(e){}},3000);
 function montarConq(g){
   const w=el("div","conq"),n=CONQ.filter(c=>c.ok()).length;
-  const t=el("small","","Conquistas: "+n+" de "+CONQ.length);t.style.gridColumn="1/-1";t.style.fontWeight="700";w.append(t);
+  const t=el("small","","Conquistas: "+n+" de "+CONQ.length);t.style.gridColumn="1/-1";t.style.fontWeight="700";
+  const pm=el("div","cqPremio"),br_=el("div","mpr"),bi=el("i");bi.style.width=(pref.premioConq?100:n/CONQ.length*100)+"%";br_.append(bi);
+  pm.append(el("b","","👑"),el("strong","","Lenda do ScrollPop"),el("small","",pref.premioConq?"Prêmio conquistado: selo no perfil e "+PREMIO_BR+" Brilhos":"Complete tudo e ganhe o selo + "+PREMIO_BR+" Brilhos"),br_,t);
+  w.append(pm);
   CONQ.forEach(c=>{const ok=c.ok(),x=el("div","cq"+(ok?"":" off"));x.append(el("b","",c.e),el("strong","",c.t),el("small","",ok?"Conquistada ✅":c.d));w.append(x)});
   g.append(w);
 }
@@ -2986,7 +3009,7 @@ async function abrirComentarios(v,contador){
   if(await precisaConta("Para comentar você precisa de uma conta."))return;
   atual={v,contador};await carregarComsNuvem(v);
   $("#cTit").textContent=v.coms.length+(v.coms.length===1?" comentário":" comentários");
-  desenharComs();$("#veu").classList.add("on");$("#folha").classList.add("on");
+  desenharComs();{const eu=$("#cEu"),f=pref.foto||pref.fotoUrl;eu.textContent="";eu.style.background="";if(f)eu.style.background='url("'+f+'") center/cover'}$("#veu").classList.add("on");$("#folha").classList.add("on");
 }
 function tempoCom(t){if(!t)return"agora";const m=(Date.now()-t)/60000;return m<1?"agora":m<60?Math.floor(m)+" min":m<1440?Math.floor(m/60)+" h":Math.floor(m/1440)+" d"}
 function mencionar(n){const i=$("#cTxt");i.value=(i.value+(i.value&&!i.value.endsWith(" ")?" ":"")+"@"+(n?n+" ":"")).slice(0,200);i.focus()}
@@ -7741,7 +7764,7 @@ document.addEventListener("click",e=>{
           "Coment":'<path d="M20.500 20.500l-1.300-4.400a8.700 8.700 0 1 0-3.100 3.100z"/>',
           "Compart":'<path d="M3 4h18l-8.500 16.500-2.200-8.700z"/><path d="M10.300 11.800 21 4"/>',
           "Salvar":'<path d="M5.500 3.500h13v17L12 15l-6.500 5.500z"/>'};
-        const desenhar=b=>{const r=b.getAttribute("aria-label")||"",k=Object.keys(DES).find(n=>r.startsWith(n)),g=b.querySelector("svg");
+        const desenhar=b=>{const r=b.getAttribute("aria-label")||"",k=r.startsWith("Enviar")?"Compart":r.startsWith("Remover")?"Salvar":Object.keys(DES).find(n=>r.startsWith(n)),g=b.querySelector("svg");
           if(k&&g&&!g.classList.contains("spIco"))g.outerHTML='<svg class="spIco" viewBox="0 0 24 24" aria-hidden="true">'+DES[k]+'</svg>'};
         const todosB=()=>ac.querySelectorAll("button.ac").forEach(desenhar);
         todosB();new MutationObserver(todosB).observe(ac,{childList:true,subtree:true});
@@ -7767,7 +7790,7 @@ document.addEventListener("click",e=>{
   const listas=[["Pops",()=>[primeiro,...todos.filter(v=>v.src!==primeiro.src)]],["Amigos",()=>amigos.map(v=>({...v}))]];
   listas.forEach(([nome,lista],i)=>{
     const b=cria("button",nome);b.type="button";
-    if(i)[...new Set(amigos.map(v=>v.nome))].slice(0,3).forEach(n=>b.append(cria("i",n.charAt(0).toUpperCase())));
+    if(i)[...new Set(amigos.map(v=>v.nome))].slice(0,3).forEach(n=>{const c=cria("i",n.charAt(0).toUpperCase());const f=(amigos.find(a=>a.nome===n&&a.v.autorFoto)||{v:{}}).v.autorFoto;if(f){c.textContent="";c.style.background='url("'+f+'") center/cover'}b.append(c)});
     b.onclick=()=>{abas.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));montar(lista())};
     abas.append(b);
   });
@@ -8784,6 +8807,41 @@ html body .spVer .spTexto.aberto{white-space:normal;overflow-wrap:anywhere;max-h
 html body .spVer .acoes{z-index:2}
 html body .spVer .spCom{height:46px}
 html body .spVer .acoes .ac svg.spIco{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html body .spVer .spTopo i{width:22px;height:22px;flex:none}
+html body .spVer .acoes .ac.on[aria-label="Curtir"] svg.spIco{fill:#FF0022;stroke:#FF0022}
+html body .spVer .acoes .ac.on[aria-label="Salvar"] svg.spIco,html body .spVer .acoes .ac.on[aria-label*="salvos"] svg.spIco{fill:#FFD400;stroke:#FFD400}
+html body .spVer .spTopo i,html body .spVer .spTopo i:nth-of-type(n){background-color:#6b6f76;filter:grayscale(1)}
+</style>
+<style id="spComPro">
+/* folha de comentários */
+html body #folha{left:0;right:0;width:100%;max-width:none;margin:0;box-sizing:border-box;border-radius:18px 18px 0 0}
+html body #folha::before{width:36px;height:4px;margin:8px auto 0}
+html body #folha h3{margin:0;padding:10px 52px 13px;font-size:15px;line-height:20px;text-align:center;border-bottom:1px solid rgba(128,128,128,.18)}
+html body #folha #cX{top:13px;right:8px;width:40px;height:40px;padding:0;font-size:0;display:grid;place-items:center}
+html body #folha #cX::before{content:"";width:22px;height:22px;background:currentColor;opacity:.8;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}
+html body #folha #lista{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 16px}
+html body #folha #lista:has(>.cVazio){display:flex;flex-direction:column;justify-content:center}
+html body #folha .cVazio{margin:0;padding:16px 24px;font-size:14px;line-height:1.4;text-align:center}
+html body #folha .cVazio::before{content:"";display:block;width:52px;height:52px;margin:0 auto 12px;background:currentColor;opacity:.55;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M20.5 20.5l-1.3-4.4a8.7 8.7 0 1 0-3.1 3.1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M20.5 20.5l-1.3-4.4a8.7 8.7 0 1 0-3.1 3.1z'/%3E%3C/svg%3E") center/contain no-repeat}
+html body #folha #cEmo{flex:none;justify-content:space-between;padding:4px 10px;border-top:1px solid rgba(128,128,128,.18)}
+html body #folha #cEmo button{width:40px;min-width:0;height:44px;min-height:44px;padding:0;font-size:25px}
+html body #folha .novocom{flex:none;display:flex;align-items:center;gap:10px;padding:6px 12px calc(10px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+html body #folha #cEu{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(128,128,128,.28) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Ccircle cx='12' cy='9' r='4'/%3E%3Cpath d='M4 22c0-4.500 3.600-7 8-7s8 2.500 8 7z'/%3E%3C/svg%3E") center bottom/28px no-repeat}
+html body #folha .cCampo{flex:1;min-width:0;display:flex;align-items:center;gap:2px;min-height:44px;padding:0 4px 0 16px;border-radius:999px;border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.10)}
+html body #folha .cCampo:focus-within{border-color:rgba(128,128,128,.55)}
+html body #folha .cCampo input{flex:1;min-width:0;height:42px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font-size:14.5px;color:inherit}
+html body #folha .cCampo #cArr{width:36px;height:36px;padding:0;font-size:20px;line-height:1;opacity:.7}
+html body #folha .cCampo #cEnv{width:44px;height:34px;border-radius:999px;opacity:1}
+html body #folha .cCampo:has(input:placeholder-shown) #cEnv{display:none}
+</style>
+<style id="spPremio">
+html body .conq .cqPremio{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:2px;align-items:center;margin:4px 12px 8px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,196,0,.4);background:rgba(255,196,0,.08);text-align:left}
+html body .cqPremio>b{grid-row:span 2;font-size:32px;line-height:1}
+html body .cqPremio>strong{font-size:15px}
+html body .cqPremio>small{font-size:12.5px;opacity:.75}
+html body .cqPremio>.mpr{grid-column:1/-1;height:6px;margin:10px 0 4px;border-radius:9px;background:rgba(128,128,128,.25);overflow:hidden}
+html body .cqPremio>.mpr i{display:block;height:100%;border-radius:9px;background:#ffc400}
+html body .cqPremio>small:last-child{grid-column:1/-1;font-weight:700}
 </style>
 <style>nav.comTeclado{display:none!important}</style>
 <script>
