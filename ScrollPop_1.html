@@ -7627,9 +7627,9 @@ html body #moeda .mAnel::before,html body #moeda.pausa .mAnel::before{animation:
 </style>
 <style id="spPaposCss">
 .spPapos{padding:14px 0 16px;margin:8px 0;border-block:6px solid rgba(128,128,128,.1)}
-.spPapos header{display:flex;align-items:center;gap:10px;padding:0 4px 12px}
-.spPapos header>i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);color:#fff;font-style:normal;font-size:18px}
-.spPapos header b{display:block;font-size:15px}.spPapos header small{display:block;opacity:.65;font-size:12px}
+.spPapos .spCab{display:flex;align-items:center;gap:10px;padding:0 4px 12px}
+.spPapos .spCab>i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);color:#fff;font-style:normal;font-size:18px}
+.spPapos .spCab b{display:block;font-size:15px}.spPapos .spCab small{display:block;opacity:.65;font-size:12px}
 .spPapos>div{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .spPapos>div button{flex:0 0 82%;scroll-snap-align:center;box-sizing:border-box;padding:14px;border:1px solid rgba(128,128,128,.22);border-radius:16px;background:rgba(128,128,128,.09);color:inherit;text-align:left;font:inherit}
 .spPapos>div button b{font-size:14px}.spPapos>div button small{opacity:.6;font-size:12px;margin-left:6px}
@@ -7647,7 +7647,7 @@ html body #moeda .mAnel::before,html body #moeda.pausa .mAnel::before{animation:
     const alvo=posts[Math.min(2,posts.length-1)];
     if(com.length<2||!alvo||alvo.parentNode.querySelector(".spPapos"))return;
     const cria=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
-    const box=cria("div"),cab=cria("header"),tx=cria("div"),trilho=cria("div");box.className="spPapos";
+    const box=cria("div"),cab=cria("div"),tx=cria("div"),trilho=cria("div");box.className="spPapos";cab.className="spCab";
     const nomes=[...new Set(com.map(p=>p.spDados.autorNome||"Criador"))];
     tx.append(cria("b","Papos do ScrollPop"),cria("small",nomes.length>1?nomes[0]+" e outras "+(nomes.length-1)+" pessoas publicaram":nomes[0]+" publicou"));
     cab.append(cria("i","💬"),tx);
@@ -7663,20 +7663,37 @@ html body #moeda .mAnel::before,html body #moeda.pausa .mAnel::before{animation:
 })();
 </script>
 <style id="spVerCss">
+.spVer .acoes{position:absolute;right:8px;left:auto;top:auto;bottom:76px;display:flex;flex-direction:column;align-items:center;gap:12px;z-index:2;margin:0;width:52px}
+.spVer .acoes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:48px;min-height:40px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#fff;font-size:12px;font-weight:600;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+.spVer .acoes svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.spVer .acoes .on svg{fill:#ff4d6d;stroke:#ff4d6d}
+.spVer .acoes .b{background:none;box-shadow:none;width:auto;height:auto}
+.spVer .spCom{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);height:44px;padding:0 18px;border:0;border-radius:999px;background:#23262d;color:rgba(255,255,255,.7);font:inherit;font-size:14px;text-align:left}
+.spVer section p{right:72px!important;bottom:68px!important}
+.spVer section video{height:calc(100% - 62px)!important}
+body.spVendo #veu{position:fixed;z-index:201}
+body.spVendo #folha{position:fixed;z-index:202}
+body.spVendo .mrVeu{z-index:203}
+body.spVendo #opcV{position:fixed;z-index:204}
+body.spVendo #aviso{position:fixed;z-index:205!important}
+body.spVendo>[data-camada]:not(.spVer){z-index:203}
 .spVer{position:fixed;inset:0;z-index:200;background:#000;color:#fff}
-.spVer>div{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.spVer>.spTrilho{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
 .spVer section{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
 .spVer video{width:100%;height:100%;object-fit:contain}
 .spVer section p{position:absolute;left:16px;right:16px;bottom:56px;margin:0;pointer-events:none;text-shadow:0 1px 4px #000;font-size:14px}
 .spVer section p b{display:block;font-size:15px}
-.spVer nav{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 6px 22px;background:linear-gradient(rgba(0,0,0,.7),transparent)}
-.spVer nav button{border:0;background:none;color:#fff;font:inherit;min-height:40px}
-.spVer nav span{display:flex;justify-content:center;gap:8px}
-.spVer nav span button{padding:0 14px;border-radius:999px;font-weight:700;font-size:16px;opacity:.7;display:flex;align-items:center;gap:6px}
-.spVer nav span button.on{opacity:1;background:linear-gradient(135deg,#4a7ff5,#8d6cf6)}
-.spVer nav i{width:20px;height:20px;margin-left:-10px;display:grid;place-items:center;border-radius:7px;background:#3a4054;border:1.5px solid #000;font-style:normal;font-size:10px}
-.spVer nav i:first-of-type{margin-left:0}
+.spVer .spTopo{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 6px 22px;background:linear-gradient(rgba(0,0,0,.7),transparent)}
+.spVer .spTopo button{border:0;background:none;color:#fff;font:inherit;min-height:40px}
+.spVer .spTopo span{display:flex;justify-content:center;gap:8px}
+.spVer .spTopo span button{padding:0 14px;border-radius:999px;font-weight:700;font-size:16px;opacity:.7;display:flex;align-items:center;gap:6px}
+.spVer .spTopo span button.on{opacity:1;background:linear-gradient(135deg,#4a7ff5,#8d6cf6)}
+.spVer .spTopo i{width:20px;height:20px;margin-left:-10px;display:grid;place-items:center;border-radius:7px;background:#3a4054;border:1.5px solid #000;font-style:normal;font-size:10px}
+.spVer .spTopo i:first-of-type{margin-left:0}
 .spVer .vazio{display:grid;place-items:center;height:100%;padding:32px;text-align:center;box-sizing:border-box}
+.spVer .spTopo button{flex-direction:row;justify-content:center;margin:0;width:auto;white-space:nowrap;box-shadow:none;transform:none}
+.spVer .spTopo>button{font-size:26px}
+.spVer .spTopo span button{height:36px;min-height:36px;flex:none}
 </style>
 <script id="spVer">
 /* toque no vídeo do Mural: tela cheia com abas Pops e Amigos */
@@ -7685,12 +7702,12 @@ document.addEventListener("click",e=>{
   if(!o)return;
   e.preventDefault();e.stopImmediatePropagation();
   const cria=(t,x)=>{const n=document.createElement(t);if(x)n.textContent=x;return n};
-  const d=o.closest(".mrPost").spDados||{},primeiro={src:o.currentSrc||o.src,nome:d.autorNome||"Criador",titulo:d.titulo||"",t:o.currentTime};
+  const post=o.closest(".mrPost"),d=post.spDados||{},primeiro={post:post,src:o.currentSrc||o.src,nome:d.autorNome||"Criador",titulo:d.titulo||"",t:o.currentTime};
   const liberado=v=>v.src&&(!v.status||v.status==="aprovado")&&!pref.ocultos.includes(v.id)&&!pref.bloq.includes(v.autor)&&!(pref.bloqUid||{})[v.autorUid]&&!(pref.silen||{})[v.autorUid]&&livre(v);
-  const item=v=>({src:v.src,nome:String(nomeAutor(v)),titulo:v.titulo||"",autor:v.autor});
+  const item=v=>({v:v,src:v.src,nome:String(nomeAutor(v)),titulo:v.titulo||"",autor:v.autor});
   const todos=videos.filter(liberado).map(item),amigos=todos.filter(v=>pref.seg.includes(v.autor)||pref.seg.includes(v.nome));
-  const tela=cria("div"),trilho=cria("div"),nav=cria("nav"),volta=cria("button","←"),abas=cria("span");
-  tela.className="spVer";tela.dataset.camada="1";volta.type="button";volta.setAttribute("aria-label","Voltar");volta.onclick=()=>tela.remove();
+  const tela=cria("div"),trilho=cria("div"),nav=cria("div"),volta=cria("button","←"),abas=cria("span");
+  tela.className="spVer";nav.className="spTopo";trilho.className="spTrilho";tela.dataset.camada="1";volta.type="button";volta.setAttribute("aria-label","Voltar");volta.onclick=()=>tela.remove();
   const soltar=v=>{v.pause();if(v.getAttribute("src")){v.removeAttribute("src");v.load()}};
   let olho;
   const montar=lista=>{
@@ -7705,7 +7722,20 @@ document.addEventListener("click",e=>{
     lista.forEach(dado=>{
       const sec=cria("section"),v=cria("video"),leg=cria("p");sec.dado=dado;
       v.loop=true;v.preload="none";v.setAttribute("playsinline","");v.onclick=()=>v.paused?v.play().catch(()=>{}):v.pause();
-      leg.append(cria("b",dado.nome),dado.titulo);sec.append(v,leg);trilho.append(sec);olho.observe(sec);
+      leg.append(cria("b",dado.nome),dado.titulo);sec.append(v,leg);
+      /* coluna de ações: a mesma do feed, ou um espelho dos botões da publicação */
+      let ac=null,comentar=null;
+      if(dado.v){ac=criarCartao(dado.v).querySelector(".acoes");comentar=ac&&ac.querySelector('[aria-label="Comentar"]')}
+      else if(dado.post){
+        ac=cria("div");ac.className="acoes";
+        const orig=[...dado.post.querySelectorAll(".mrAc button"),dado.post.querySelector('[aria-label="Opções do post"]')].filter(Boolean);
+        orig.forEach(o2=>{const c2=cria("button");c2.type="button";c2.className="ac";c2.setAttribute("aria-label",o2.getAttribute("aria-label")||"Ação");
+          const pinta=()=>{c2.innerHTML=o2.innerHTML;c2.classList.toggle("on",o2.classList.contains("on"))};pinta();
+          c2.onclick=()=>{o2.click();setTimeout(pinta,60);setTimeout(pinta,900)};
+          if(c2.getAttribute("aria-label").startsWith("Coment"))comentar=c2;ac.append(c2)});
+      }
+      if(ac)sec.append(ac);
+      if(comentar){const cx=cria("button","Faça um comentário…");cx.type="button";cx.className="spCom";cx.onclick=()=>comentar.click();sec.append(cx)}trilho.append(sec);olho.observe(sec);
     });
   };
   const listas=[["Pops",()=>[primeiro,...todos.filter(v=>v.src!==primeiro.src)]],["Amigos",()=>amigos.map(v=>({...v}))]];
@@ -7715,11 +7745,14 @@ document.addEventListener("click",e=>{
     b.onclick=()=>{abas.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));montar(lista())};
     abas.append(b);
   });
-  nav.append(volta,abas);tela.append(trilho,nav);o.pause();document.body.append(tela);abas.firstChild.click();
+  nav.append(volta,abas);tela.append(trilho,nav);
+  const movidos=["veu","folha"].map(id=>document.getElementById(id)).filter(Boolean).map(n=>{const m=document.createComment("");n.before(m);document.body.append(n);return[n,m]});
+  document.body.classList.add("spVendo");o.pause();document.body.append(tela);abas.firstChild.click();
   /* ao fechar (seta ou botão voltar), para o som e volta ao post */
   const fim=new MutationObserver(()=>{
     if(tela.isConnected)return;
-    fim.disconnect();if(olho)olho.disconnect();trilho.querySelectorAll("video").forEach(soltar);
+    fim.disconnect();if(olho)olho.disconnect();
+    movidos.forEach(([n,m])=>m.replaceWith(n));document.body.classList.remove("spVendo");trilho.querySelectorAll("video").forEach(soltar);
     if(o.isConnected&&o.offsetParent)o.play().catch(()=>{});
   });
   fim.observe(document.body,{childList:true});
