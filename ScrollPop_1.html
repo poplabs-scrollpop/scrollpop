@@ -598,7 +598,7 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
   <header><div class="logo"><i></i></div><h1>ScrollPop</h1><span style="flex:1"></span><button class="hb" id="hMis" aria-label="Missões">🎯</button><button class="hb" id="hBusca" aria-label="Buscar">🔍</button><button class="hb" id="hTema" aria-label="Alternar tema">🌙</button></header>
   <div id="barra"><div class="abas"><button id="aLive">Live</button><button id="aCom">Comunidade</button><button id="aCid">Perto de você</button><button id="aNov">Novela</button><button id="aSeg">Seguindo</button><button id="aPv" class="on">Para você</button></div><button id="bBuscaI" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><input id="busca" class="cp" placeholder="Buscar vídeos ou criadores"></div>
   <main>
-    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><defs><linearGradient id="gmoeda" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#F5A524"/></linearGradient></defs><circle cx="24" cy="24" r="22" fill="url(#gmoeda)"/><circle cx="24" cy="24" r="17" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/><path d="M24 11l3.2 9.8L37 24l-9.8 3.2L24 37l-3.2-9.8L11 24l9.8-3.2z" fill="#fff"/></svg></span></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
+    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><g fill="#FFD35A" stroke="#C77D0A" stroke-width="1.2"><circle cx="13" cy="18" r="6"/><circle cx="35" cy="18" r="6"/><circle cx="19" cy="12" r="7"/><circle cx="30" cy="11" r="7"/><circle cx="24" cy="18" r="7"/></g><g fill="#FFF3C4"><circle cx="18" cy="10" r="2.5"/><circle cx="29" cy="9" r="2.5"/></g><path d="M9 21H39L34 45H14Z" fill="#fff"/><path d="M9 21H15L18 45H14ZM21 21H27L26.5 45H21.5ZM33 21H39L34 45H30Z" fill="#F0384A"/><rect x="7" y="19" width="34" height="5" rx="2.5" fill="#FFB81F"/><circle cx="24" cy="33" r="7" fill="#FFC933" stroke="#fff" stroke-width="1.5"/><path d="M24 28.5L25.4 31.6L28.5 33L25.4 34.4L24 37.5L22.6 34.4L19.5 33L22.6 31.6Z" fill="#fff"/></svg></span></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
     <section id="perfil" class="view">
       <div class="topo">
 <div class="capa" id="pCapa"></div>
@@ -1190,7 +1190,10 @@ function criarCartao(v){
     sb.onclick=ev=>{ev.stopPropagation();som=!som;document.querySelectorAll(".card video").forEach(x=>x.muted=!som);document.querySelectorAll(".som").forEach(x=>x.textContent=som?"🔊":"🔇");aviso(som?"Som ligado":"Som desligado")};
     const pr=el("div","prog"),bar=el("i");pr.append(bar);spBarraBusca(media,m,pr,bar);
     /* a linha anda junto com o vídeo, quadro a quadro; parada quando ele para */
-    const andar=()=>{if(pr.classList.contains("on")||!isFinite(m.duration)||!m.duration)return;bar.style.transform="scaleX("+Math.min(1,m.currentTime/m.duration)+")"};
+    let durMax=0,ant=0;const andar=()=>{if(pr.classList.contains("on")||!isFinite(m.duration)||!m.duration){ant=0;return}
+      durMax=Math.max(durMax,m.duration);let t=m.currentTime;
+      if(t<ant&&ant-t<.6)t=ant; /* ignora pequenos recuos do aparelho; replay e arraste continuam valendo */
+      ant=t;bar.style.transform="scaleX("+Math.min(1,t/durMax)+")"};
     let quadro=0;const seguir=()=>{andar();quadro=m.paused?0:requestAnimationFrame(seguir)};
     m.addEventListener("playing",()=>{if(!quadro)seguir()});
     m.ontimeupdate=andar;
@@ -7282,6 +7285,14 @@ html body #moeda .mSaldo b{font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(
 html body #moeda .mSaldo small{display:none}
 html body #moeda .mX{top:-8px;right:-8px;transform:none;background:rgba(0,0,0,.7);color:#fff}
 </style>
+<style id="spMoedaPipoca">
+html body #moeda .mAnel{background:radial-gradient(circle at 50% 35%,#1fb5b0,#07545f 75%);box-shadow:0 3px 12px rgba(0,0,0,.45)}
+html body #moeda .mAnel .mP{stroke:#FFD35A}
+html body #moeda .mCoin{top:7px;left:11px}
+html body #moeda .mCoin,html body #moeda .mCoin>svg{width:44px;height:44px}
+html body #moeda .mSaldo{left:5px;right:5px;bottom:-8px;padding:1px 0;border-radius:99px;background:linear-gradient(#FFE38A,#FFB81F);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+html body #moeda .mSaldo b{color:#5a2e00;text-shadow:none;font-size:14px}
+</style>
 <style id="spCamera">
 #estudio .esDur{margin:0 0 12px;gap:14px;align-items:center}
 #estudio .esDur button{padding:8px 12px;border-radius:20px}
@@ -7292,9 +7303,9 @@ html body #moeda .mX{top:-8px;right:-8px;transform:none;background:rgba(0,0,0,.7
 #estudio #esGal>*{display:none}
 </style>
 <script>(function(){new MutationObserver(function(m,o){var e=document.getElementById("estudio");if(!e)return;var g=e.querySelector("#esGal"),b=e.querySelector(".esBase");if(!g||!b)return;b.append(g);e.classList.add("modoFoto");o.disconnect()}).observe(document.body,{childList:true,subtree:true})})();</script>
-<style id="spHoraConversa">.conv .cvM{margin-left:auto;align-self:flex-start;padding-top:2px}.conv .cvH.nv,.conv.cvU .cvM>span:first-child{color:#22c55e;font-weight:700}.conv .cvM .cvB{background:#22c55e;color:#06210f}</style>
+<style id="spHoraConversa">.conv .cvM{margin-left:auto;align-self:flex-start;padding-top:2px}.conv .cvH.nv,.conv.cvU .cvM>span:first-child{color:#6C9BE8;font-weight:700}.conv .cvM .cvB{background:#6C9BE8;color:#fff}</style>
 <style id="spAnelStory">
-.conv .cvA.stTem{box-shadow:0 0 0 2px #0e1114,0 0 0 4.5px #22c55e}
+.conv .cvA.stTem{box-shadow:0 0 0 2px #0e1114,0 0 0 4.5px #6C9BE8}
 .conv .cvA.stTem.stJa{box-shadow:0 0 0 2px #0e1114,0 0 0 4.5px #7b8090}
 </style>
 <script>(function(){
@@ -7445,6 +7456,22 @@ html body #moeda .mX{top:-8px;right:-8px;transform:none;background:rgba(0,0,0,.7
   new MutationObserver(botoes).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<script>(function(){
+  var x0=null,y0=0;
+  document.addEventListener("touchstart",function(e){
+    var t=e.target.closest&&e.target;x0=null;
+    if(!t||e.touches.length!==1||!t.closest("#estudio")||t.closest("#esFiltros,#esMasc,.esRail,.esTopo,.esRev,#esSem,input"))return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;
+  },{passive:true});
+  document.addEventListener("touchend",function(e){
+    if(x0===null)return;
+    var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    var est=document.getElementById("estudio");
+    if(!est||est.classList.contains("gravando")||Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    var bs=[].slice.call(est.querySelectorAll(".esDur button")),i=bs.findIndex(function(b){return b.classList.contains("on")}),n=bs[i+(dx<0?1:-1)];
+    if(n){n.click();if(navigator.vibrate)navigator.vibrate(10)}
+  },{passive:true});
+})();</script>
 </body>
 </html>
 
