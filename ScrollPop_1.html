@@ -598,7 +598,7 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
   <header><div class="logo"><i></i></div><h1>ScrollPop</h1><span style="flex:1"></span><button class="hb" id="hMis" aria-label="Missões">🎯</button><button class="hb" id="hBusca" aria-label="Buscar">🔍</button><button class="hb" id="hTema" aria-label="Alternar tema">🌙</button></header>
   <div id="barra"><div class="abas"><button id="aLive">Live</button><button id="aCom">Comunidade</button><button id="aCid">Perto de você</button><button id="aNov">Novela</button><button id="aSeg">Seguindo</button><button id="aPv" class="on">Para você</button></div><button id="bBuscaI" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><input id="busca" class="cp" placeholder="Buscar vídeos ou criadores"></div>
   <main>
-    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><g fill="#FFD35A" stroke="#C77D0A" stroke-width="1.2"><circle cx="13" cy="18" r="6"/><circle cx="35" cy="18" r="6"/><circle cx="19" cy="12" r="7"/><circle cx="30" cy="11" r="7"/><circle cx="24" cy="18" r="7"/></g><g fill="#FFF3C4"><circle cx="18" cy="10" r="2.5"/><circle cx="29" cy="9" r="2.5"/></g><path d="M9 21H39L34 45H14Z" fill="#fff"/><path d="M9 21H15L18 45H14ZM21 21H27L26.5 45H21.5ZM33 21H39L34 45H30Z" fill="#F0384A"/><rect x="7" y="19" width="34" height="5" rx="2.5" fill="#FFB81F"/><circle cx="24" cy="33" r="7" fill="#FFC933" stroke="#fff" stroke-width="1.5"/><path d="M24 28.5L25.4 31.6L28.5 33L25.4 34.4L24 37.5L22.6 34.4L19.5 33L22.6 31.6Z" fill="#fff"/></svg></span></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
+    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><g fill="#FFD35A" stroke="#C77D0A" stroke-width="1.2"><circle cx="13" cy="18" r="6"/><circle cx="35" cy="18" r="6"/><circle cx="19" cy="12" r="7"/><circle cx="30" cy="11" r="7"/><circle cx="24" cy="18" r="7"/></g><g fill="#FFF3C4"><circle cx="18" cy="10" r="2.5"/><circle cx="29" cy="9" r="2.5"/></g><path d="M9 21H39L34 45H14Z" fill="#fff"/><path d="M9 21H15L18 45H14ZM21 21H27L26.5 45H21.5ZM33 21H39L34 45H30Z" fill="#F0384A"/><rect x="7" y="19" width="34" height="5" rx="2.5" fill="#FFB81F"/><circle cx="24" cy="33" r="7" fill="#FFC933" stroke="#fff" stroke-width="1.5"/><path d="M24 28.5L25.4 31.6L28.5 33L25.4 34.4L24 37.5L22.6 34.4L19.5 33L22.6 31.6Z" fill="#fff"/></svg></span><em class="mBonus">Bônus</em></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
     <section id="perfil" class="view">
       <div class="topo">
 <div class="capa" id="pCapa"></div>
@@ -7286,12 +7286,22 @@ html body #moeda .mSaldo small{display:none}
 html body #moeda .mX{top:-8px;right:-8px;transform:none;background:rgba(0,0,0,.7);color:#fff}
 </style>
 <style id="spMoedaPipoca">
-html body #moeda .mAnel{background:radial-gradient(circle at 50% 35%,#1fb5b0,#07545f 75%);box-shadow:0 3px 12px rgba(0,0,0,.45)}
+html body #moeda .mAnel{background:linear-gradient(135deg,#4a7ff5,#8d6cf6);box-shadow:0 3px 12px rgba(0,0,0,.45)}
 html body #moeda .mAnel .mP{stroke:#FFD35A}
 html body #moeda .mCoin{top:7px;left:11px}
 html body #moeda .mCoin,html body #moeda .mCoin>svg{width:44px;height:44px}
 html body #moeda .mSaldo{left:5px;right:5px;bottom:-8px;padding:1px 0;border-radius:99px;background:linear-gradient(#FFE38A,#FFB81F);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 html body #moeda .mSaldo b{color:#5a2e00;text-shadow:none;font-size:14px}
+</style>
+<style id="spMoedaBonus">
+html body #moeda .mAnel{background:none;box-shadow:none}
+html body #moeda .mAnel>svg,html body #moeda .mSaldo{display:none}
+html body #moeda .mAnel::before{content:"";position:absolute;inset:-1px;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);clip-path:polygon(50% 0,61% 18%,82% 10%,81% 32%,100% 42%,84% 57%,94% 78%,70% 76%,50% 92%,30% 76%,6% 78%,16% 57%,0 42%,19% 32%,18% 10%,39% 18%);animation:mGira 3s ease-in-out infinite alternate}
+html body #moeda .mCoin{top:6px;left:9px;z-index:1}
+html body #moeda .mCoin,html body #moeda .mCoin>svg{width:48px;height:48px}
+html body #moeda .mBonus{position:absolute;z-index:2;left:1px;right:1px;bottom:0;padding:2px 0;border-radius:99px;background:linear-gradient(#ff5a5f,#d4102f);border:1.5px solid #FFD35A;color:#fff;font:italic 800 13px/1.2 sans-serif;text-align:center;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+@keyframes mGira{to{transform:rotate(12deg) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){html body #moeda .mAnel::before{animation:none}}
 </style>
 <style id="spCamera">
 #estudio .esDur{margin:0 0 12px;gap:14px;align-items:center}
