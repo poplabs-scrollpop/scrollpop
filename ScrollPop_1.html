@@ -7305,12 +7305,19 @@ html body #moeda .mBonus{position:absolute;z-index:2;left:1px;right:1px;bottom:0
 </style>
 <style id="spMoedaContagem">
 html body #moeda .mAnel>svg{display:block;position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
-html body #moeda .mAnel .mP{stroke:#4dff9a}
+html body #moeda .mAnel .mP{stroke:#FFC933}
 html body #moeda.pausa .mAnel .mP,html body #moeda.limite .mAnel .mP{stroke:rgba(255,255,255,.55)}
 html body #moeda.pausa .mAnel::before{animation-play-state:paused}
 html body #moeda .mSaldo{display:flex;flex-direction:column;align-items:center;left:-10px;right:-10px;bottom:-36px;padding:2px 0;border-radius:10px;background:rgba(0,0,0,.65);box-shadow:none}
 html body #moeda .mSaldo b{color:#FFD35A;font-size:13px;line-height:1.2}
 html body #moeda .mSaldo small{display:block;color:#fff;font-size:10px;line-height:1.2;white-space:nowrap}
+</style>
+<style id="spMoedaEtiqueta">
+html body #moeda .mSaldo{left:50%;right:auto;bottom:-31px;width:max-content;min-width:0;transform:translateX(-50%);flex-direction:row;align-items:center;gap:0;padding:3px 10px 3px 4px;border-radius:99px;background:rgba(18,20,28,.78);border:1px solid rgba(255,255,255,.16);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+html body #moeda .mSaldo::before{content:"";width:16px;height:16px;margin-right:5px;border-radius:50%;background:radial-gradient(circle,#ffe38a 0 38%,#ffb81f 42% 100%);box-shadow:inset 0 0 0 1.5px #d98c0a}
+html body #moeda .mSaldo b{color:#fff;font-size:13px;line-height:16px;font-variant-numeric:tabular-nums}
+html body #moeda .mSaldo small{display:none}
+html body #moeda.limite .mSaldo small{display:block;margin-left:5px;color:#FFD35A}
 </style>
 <style id="spMarcaArroba">
 html #feed .marca{grid-template-columns:28px auto;column-gap:5px;row-gap:3px;opacity:.82;text-shadow:0 1px 3px rgba(0,0,0,.65)}
@@ -7506,8 +7513,29 @@ html #feed.mfade .marca{opacity:0}
 .spPops img{width:100%;height:100%;object-fit:cover;border-radius:22px 6px;display:block}
 .spPops span{position:absolute;left:2px;right:2px;bottom:2px;padding:22px 8px 8px;border-radius:0 0 6px 22px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-size:12px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
+<style id="spPopsPro">
+html .spPops{margin:8px 0;padding:14px 0 16px;border:0;border-block:6px solid rgba(128,128,128,.1)}
+html .spPops>b{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;font-weight:700}
+html .spPops>b button{flex:none;height:32px;padding:0 0 0 12px;border:0;border-radius:0;background:none;color:#6f95f7;font-size:13px;font-weight:600}
+html .spPops>div{gap:8px}
+html .spPops>div button{flex:0 0 136px;height:232px;padding:0;overflow:hidden;border-radius:12px;background:#1b1e26}
+html .spPops img{border-radius:0}
+html .spPops>div button::after{content:"";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7v10l8-5z' fill='white'/%3E%3C/svg%3E") center/18px no-repeat}
+html .spPops span{left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:32px 8px 8px;border-radius:0;font-weight:600}
+html .spPops span i{flex:0 0 20px;height:20px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#4a7ff5,#8d6cf6);font-style:normal;font-size:10px;box-shadow:0 0 0 1.5px #fff}
+html .spPops span em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+</style>
 <script id="spPops">
 (()=>{
+  /* abre o feed inteiro começando no vídeo tocado, para dar para deslizar aos próximos */
+  const abrirPop=v=>{
+    busca="";$("#busca").value="";$("#busca").classList.remove("on");aba="pv";
+    document.querySelectorAll("#barra .abas button").forEach(x=>x.classList.toggle("on",x.id==="aPv"));
+    ir("inicio");montarFeed();
+    const c=[...document.querySelectorAll("#feed [data-vid]")].find(x=>x.dataset.vid===String(v.id));
+    if(!c)return abrirNoFeed(v);
+    const pai=c.parentNode;pai.prepend(c);pai.scrollTop=0;$("#feed").scrollTop=0;
+  };
   const faixa=inicio=>{
     const com=videos.filter(v=>v.autor!=="eu"&&capaCld(v.src,"so_0,w_360,c_limit,q_auto:good"));
     if(!com.length)return null;
@@ -7516,9 +7544,9 @@ html #feed.mfade .marca{opacity:0}
     for(let i=0;i<Math.min(8,com.length);i++){
       const v=com[(inicio+i)%com.length],b=document.createElement("button"),m=new Image(),n=document.createElement("span");
       b.type="button";m.loading="lazy";m.alt=v.titulo||"Vídeo";m.src=capaCld(v.src,"so_0,w_360,c_limit,q_auto:good");
-      n.textContent=nomeAutor(v);b.append(m,n);b.onclick=()=>abrirNoFeed(v);l.append(b);
+      const q=String(nomeAutor(v)),av=document.createElement("i"),nm=document.createElement("em");av.textContent=q.charAt(0).toUpperCase();nm.textContent=q;n.append(av,nm);b.append(m,n);b.onclick=()=>abrirPop(v);l.append(b);
     }
-    d.append(t,l);return d;
+    const tudo=document.createElement("button");tudo.type="button";tudo.textContent="Ver tudo";tudo.onclick=()=>{ir("inicio");montarFeed()};t.append(tudo);d.append(t,l);return d;
   };
   let espera=0;
   const colocar=()=>{
