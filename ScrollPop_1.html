@@ -56,8 +56,8 @@ main{flex:1;min-height:0;position:relative}
 .marca small{grid-column:1 / -1;font-size:10.5px;font-weight:600;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes marcaPisca{0%{opacity:0}6%,44%{opacity:.82}50%,100%{opacity:0}}
 .media{position:relative;height:100%;border-radius:28px;overflow:hidden;background:var(--lilas-cl);box-shadow:var(--sombra)}
-.media canvas,.media video{width:100%;height:100%;object-fit:cover;display:block}
-.media video{background:#0b0e1a}
+.media canvas,.media video{width:100%;height:100%;display:block}.media canvas{object-fit:cover}
+.media video{background:#000;object-fit:contain}
 .info{position:absolute;left:0;right:64px;bottom:0;padding:60px 18px 18px;color:#fff;background:linear-gradient(transparent,rgba(35,40,66,.62))}
 .autor{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
 .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff;flex:none}
@@ -3861,8 +3861,8 @@ if(atualV==="recV")montarRec();
 #hud.arrasta .hudA,#moeda.arrasta{transform:scale(1.07);filter:drop-shadow(0 10px 18px rgba(0,0,0,.45));cursor:grabbing}
 </style>
 <script>
-/* Vídeo horizontal fica inteiro (faixas pretas); vertical preenche a tela */
-document.addEventListener("loadedmetadata",function(e){var v=e.target;if(v.tagName==="VIDEO"&&v.closest("#feed"))v.style.objectFit=v.videoWidth>v.videoHeight*1.1?"contain":"cover"},true);
+/* o vídeo aparece sempre inteiro, sem ampliar nem cortar as bordas */
+document.addEventListener("loadedmetadata",function(e){var v=e.target;if(v.tagName==="VIDEO"&&v.closest("#feed"))v.style.objectFit="contain"},true);
 /* "+" do avatar acompanha o estado de seguir */
 (function(){var o=atuSeg;atuSeg=function(){o();document.querySelectorAll(".avb").forEach(function(b){b.style.display=pref.seg.includes(b.dataset.a)?"none":""})}})();
 $("#bBuscaI").onclick=function(){$("#hBusca").click()};
@@ -6658,7 +6658,7 @@ html .mrPost .mrAc.ig .mrEmo{font-size:24px;font-style:normal}
 .mrMidia{position:relative;margin:0 -16px;background:rgba(128,128,128,.08)}
 .mrFotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.mrFotos::-webkit-scrollbar{display:none}
 .mrVid{position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start;background:#000}
-.mrFotos video{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.mrFotos video{display:block;width:100%;aspect-ratio:4/5;object-fit:contain}
 .mrSom{position:absolute;right:12px;bottom:12px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:15px}
 .mrFotos img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always}
 .mrNum{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px}
@@ -7258,6 +7258,7 @@ document.addEventListener("visibilitychange",function(){if(document.hidden||docu
 </script>
 <style>html body #msgAt button>span:not(.mti){text-align:center;line-height:1.25;max-width:13ch;color:var(--texto)!important;opacity:1!important;font-weight:700!important}</style>
 <style id="spEscuro">html[data-tema=escuro][data-tema=escuro]{--fundo:#0C0F14;--branco:#161A21;--lilas-cl:#22272F}html[data-tema=escuro][data-tema=escuro],html[data-tema=escuro][data-tema=escuro] body,html[data-tema=escuro][data-tema=escuro] #app,html[data-tema=escuro][data-tema=escuro] #app.preto,html[data-tema=escuro][data-tema=escuro] nav,html[data-tema=escuro][data-tema=escuro] #app.preto nav,html[data-tema=escuro][data-tema=escuro] .view,html[data-tema=escuro][data-tema=escuro] #perfil,html[data-tema=escuro][data-tema=escuro] .topo,html[data-tema=escuro][data-tema=escuro] .stOv,html[data-tema=escuro][data-tema=escuro] #dmInfo,html[data-tema=escuro][data-tema=escuro] #dmTema{background-color:#0C0F14!important}html[data-tema=escuro][data-tema=escuro]:has(#app.preto),html[data-tema=escuro][data-tema=escuro]:has(#app.preto) body,html[data-tema=escuro][data-tema=escuro] #app.preto,html[data-tema=escuro][data-tema=escuro] #app.preto nav{background-color:#000!important}html[data-tema=escuro][data-tema=escuro] header{background-color:#0C0F14}#feed .seg.on{display:none!important}.tile small:empty{display:none}</style>
+<style id="spVideoInteiro">html body #feed .card .media video{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;transform:none!important;background:#000!important}</style>
 </body>
 </html>
 
