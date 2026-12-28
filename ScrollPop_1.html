@@ -4861,7 +4861,7 @@ adsAbertura();
     if(tw<8||th<8)return;
     pc.width=pm.width=tw;pc.height=pm.height=th;
     var a=pc.getContext("2d"),m=pm.getContext("2d");
-    a.filter="blur(1.6px) brightness(1.07) saturate(1.03)";
+    a.filter="blur(1.6px) brightness(1.03) saturate(1.0)";
     a.drawImage(cv,x,y,bw,bh,0,0,tw,th);
     m.setTransform(.25,0,0,.25,-x/4,-y/4);
     m.filter="blur(3px)";m.beginPath();oval.forEach(function(p,i){i?m.lineTo(p[0],p[1]):m.moveTo(p[0],p[1])});m.fill();
@@ -4872,13 +4872,7 @@ adsAbertura();
     [[70,63,105,66,107],[300,293,334,296,336]].forEach(function(l){m.beginPath();l.forEach(function(i,n){var p=P(i);n?m.lineTo(p[0],p[1]):m.moveTo(p[0],p[1])});m.stroke()});
     [98,327].forEach(function(i){var p=P(i);m.beginPath();m.arc(p[0],p[1],w*.035,0,7);m.fill()});
     a.filter="none";a.globalCompositeOperation="destination-in";a.drawImage(pm,0,0);
-    g.save();g.globalAlpha=.68;g.drawImage(pc,x,y,tw*4,th*4);g.restore();
-    g.save();g.globalCompositeOperation="soft-light";
-    g.beginPath();
-    [[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146],[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95]].forEach(function(l){l.forEach(function(i,n){var p=P(i);n?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])});g.closePath()});
-    g.fillStyle="rgba(215,40,90,.55)";g.fill("evenodd");
-    [50,280].forEach(function(i){var p=P(i),r=w*.16,b=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);b.addColorStop(0,"rgba(255,80,110,.45)");b.addColorStop(1,"rgba(255,80,110,0)");g.fillStyle=b;g.fillRect(p[0]-r,p[1]-r,r*2,r*2)});
-    g.restore();
+    g.save();g.globalAlpha=.55;g.drawImage(pc,x,y,tw*4,th*4);g.restore();
   }
   function mascara(g,cv){
     if((!st.masc&&!st.belo&&st.mini>26)||!rosto)return;
@@ -8346,6 +8340,30 @@ html .mAt button .mtc{top:-4px!important;right:-4px!important}
 #dlg .bts .btn{flex:1 1 120px;min-height:50px;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--texto)!important;font-size:15px;font-weight:500}
 #dlg .bts .btn+.btn{border-left:1px solid rgba(128,128,128,.25)!important}
 #dlg .bts .btn.p{color:var(--azul)!important;font-weight:700}
+/* folhas de ajuda: botoes na altura normal e campo discreto */
+html body #dlg.pro #dT{margin:0!important;padding:14px 16px!important}
+html body #dlg.pro #dP{margin:0!important;padding:4px 16px 8px!important;white-space:normal}
+html body #dlg.pro #dB{flex-direction:column-reverse!important;flex-wrap:nowrap!important;gap:4px!important;padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px))!important;border:0!important}
+html body #dlg.pro #dB .btn{flex:none!important;width:100%;height:48px;min-height:48px;border:0!important;border-radius:12px!important;font-size:15px}
+html body #dlg.pro #dB .btn:not(.p){background:none!important;color:var(--suave)!important}
+html body #dlg.pro #dB .btn.p{background:#4279F7!important;color:#fff!important}
+html body #dlg.pro .pNota{padding:8px 0 12px;font-size:13.5px}
+html body #dlg.pro .pTexto{display:block;min-height:120px;margin:0;border:1px solid rgba(128,128,128,.24)!important;border-radius:12px;outline:0!important;box-shadow:none!important;font-size:15px}
+html body #dlg.pro .pTexto:focus{border-color:#4279F7!important}
+html body #dlg.pro .caixa:has(.pTexto:placeholder-shown) #dB .btn.p{opacity:.4;pointer-events:none}
+/* nao deixa o botao atras da barra do Android */
+html body #dlg.pro #dB{padding-bottom:calc(14px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))!important}
+html body #dlg.pro .caixa{padding-bottom:0!important}
+/* um so botao (Fechar): cinza e discreto */
+html body #dlg.pro #dB .btn:only-child{background:rgba(128,128,128,.16)!important;color:var(--texto)!important}
+/* linhas de informacao agrupadas num cartao */
+html body #dlg.pro #dP:has(.pLinha),html body #dlg.pro #dP:has(.pItem){margin:14px 16px 6px!important;padding:0 14px!important;border-radius:14px;background:rgba(128,128,128,.10)}
+html body #dlg.pro .pLinha{align-items:center;min-height:50px;padding:10px 0;box-sizing:border-box}
+html body #dlg.pro .pLinha:last-child{border-bottom:0}
+html body #dlg.pro .pLinha span{opacity:.7}
+html body #dlg.pro summary{min-height:50px;align-items:center;padding:12px 0}
+html body #dlg.pro .pItem:last-child{border-bottom:0}
+html body #dlg.pro .pLinha b{font-weight:600;font-size:13.5px}
 #aviso{border-radius:10px!important;background:rgba(30,30,32,.95)!important;color:#fff!important;font-size:14px!important;font-weight:500!important;padding:12px 18px!important;text-align:center;width:max-content;max-width:80%}
 </style>
 
@@ -8842,6 +8860,15 @@ html body .cqPremio>small{font-size:12.5px;opacity:.75}
 html body .cqPremio>.mpr{grid-column:1/-1;height:6px;margin:10px 0 4px;border-radius:9px;background:rgba(128,128,128,.25);overflow:hidden}
 html body .cqPremio>.mpr i{display:block;height:100%;border-radius:9px;background:#ffc400}
 html body .cqPremio>small:last-child{grid-column:1/-1;font-weight:700}
+/* cartao da Lenda: visual limpo, medalha dourada */
+html body .conq .cqPremio{column-gap:14px;row-gap:3px;margin:14px 16px 10px;padding:16px;border-radius:14px;border:1px solid rgba(128,128,128,.2);background:rgba(128,128,128,.10)}
+html body .cqPremio>b{width:52px;height:52px;display:grid;place-items:center;align-self:center;border-radius:50%;font-size:24px;color:#3a2a00;background:linear-gradient(145deg,#ffe08a,#e9a800);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+html body .cqPremio>b svg{width:28px;height:28px;stroke:#3a2a00}
+html body .cqPremio>strong{align-self:end;font-size:16px;font-weight:700;letter-spacing:-.1px}
+html body .cqPremio>small{align-self:start;font-size:13px;line-height:1.35;opacity:.68}
+html body .cqPremio>.mpr{height:6px;margin:14px 0 6px;background:rgba(128,128,128,.24)}
+html body .cqPremio>.mpr i{background:linear-gradient(90deg,#e9a800,#ffd45c)}
+html body .cqPremio>small:last-child{justify-self:end;font-size:12px;font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}
 </style>
 <style>nav.comTeclado{display:none!important}</style>
 <script>
