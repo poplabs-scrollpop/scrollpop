@@ -589,6 +589,13 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
 .sx-b.perigo{background:#d92d20}
 .sx-b.liso{background:none;color:var(--azul);margin-top:4px;height:44px}
 .sx-b:disabled{opacity:.4}
+#premio{position:absolute;left:12px;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 270px);z-index:6;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center}
+#premio i{position:relative;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ff7a45,#e8204f);border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#premio svg{width:28px;height:28px}
+#premio u{position:absolute;right:-3px;top:-3px;width:18px;height:18px;border-radius:50%;background:#FFC928;border:1.5px solid #fff}
+#premio u::after{content:"";position:absolute;left:6px;top:4px;border-left:7px solid #5a2e00;border-top:4px solid transparent;border-bottom:4px solid transparent}
+#premio b{margin-top:-7px;position:relative;padding:2px 10px;border-radius:99px;background:linear-gradient(#FFE38A,#FFB81F);color:#5a2e00;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+#premio:active{transform:scale(.92)}
 </style>
 </head>
 <body>
@@ -598,7 +605,7 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
   <header><div class="logo"><i></i></div><h1>ScrollPop</h1><span style="flex:1"></span><button class="hb" id="hMis" aria-label="Missões">🎯</button><button class="hb" id="hBusca" aria-label="Buscar">🔍</button><button class="hb" id="hTema" aria-label="Alternar tema">🌙</button></header>
   <div id="barra"><div class="abas"><button id="aLive">Live</button><button id="aCom">Comunidade</button><button id="aCid">Perto de você</button><button id="aNov">Novela</button><button id="aSeg">Seguindo</button><button id="aPv" class="on">Para você</button></div><button id="bBuscaI" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><input id="busca" class="cp" placeholder="Buscar vídeos ou criadores"></div>
   <main>
-    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><g fill="#FFD35A" stroke="#C77D0A" stroke-width="1.2"><circle cx="13" cy="18" r="6"/><circle cx="35" cy="18" r="6"/><circle cx="19" cy="12" r="7"/><circle cx="30" cy="11" r="7"/><circle cx="24" cy="18" r="7"/></g><g fill="#FFF3C4"><circle cx="18" cy="10" r="2.5"/><circle cx="29" cy="9" r="2.5"/></g><path d="M9 21H39L34 45H14Z" fill="#fff"/><path d="M9 21H15L18 45H14ZM21 21H27L26.5 45H21.5ZM33 21H39L34 45H30Z" fill="#F0384A"/><rect x="7" y="19" width="34" height="5" rx="2.5" fill="#FFB81F"/><circle cx="24" cy="33" r="7" fill="#FFC933" stroke="#fff" stroke-width="1.5"/><path d="M24 28.5L25.4 31.6L28.5 33L25.4 34.4L24 37.5L22.6 34.4L19.5 33L22.6 31.6Z" fill="#fff"/></svg></span><em class="mBonus">Bônus</em></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
+    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="premio" type="button" aria-label="Assistir anúncio e ganhar 1.000 Brilhos"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M3 8h8v4H3zM13 8h8v4h-8zM4.5 13.5H11V21H6a1.5 1.5 0 0 1-1.5-1.5zM13 13.5h6.5v6A1.5 1.5 0 0 1 18 21h-5z"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" d="M12 7.5C10.5 3 6.5 2.8 7 5.5 7.400 7.200 10 7.500 12 7.500zm0 0C13.500 3 17.500 2.800 17 5.500c-.400 1.700-3 2-5 2z"/></svg><u></u></i><b>+1.000</b></button><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><g fill="#FFD35A" stroke="#C77D0A" stroke-width="1.2"><circle cx="13" cy="18" r="6"/><circle cx="35" cy="18" r="6"/><circle cx="19" cy="12" r="7"/><circle cx="30" cy="11" r="7"/><circle cx="24" cy="18" r="7"/></g><g fill="#FFF3C4"><circle cx="18" cy="10" r="2.5"/><circle cx="29" cy="9" r="2.5"/></g><path d="M9 21H39L34 45H14Z" fill="#fff"/><path d="M9 21H15L18 45H14ZM21 21H27L26.5 45H21.5ZM33 21H39L34 45H30Z" fill="#F0384A"/><rect x="7" y="19" width="34" height="5" rx="2.5" fill="#FFB81F"/><circle cx="24" cy="33" r="7" fill="#FFC933" stroke="#fff" stroke-width="1.5"/><path d="M24 28.5L25.4 31.6L28.5 33L25.4 34.4L24 37.5L22.6 34.4L19.5 33L22.6 31.6Z" fill="#fff"/></svg></span><em class="mBonus">Bônus</em></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
     <section id="perfil" class="view">
       <div class="topo">
 <div class="capa" id="pCapa"></div>
@@ -735,7 +742,7 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
     <section id="carV" class="view"><div class="cx">
       <h2>Carteira de Brilhos</h2>
       <div class="aviso-br">Brilhos são benefícios dentro do app, não têm valor em dinheiro.</div>
-      <div class="nivel"><div><strong id="carBig">✨ 0 Brilhos</strong><small id="carDia"></small></div><div class="mpr"><i id="carBarra"></i></div><span>Limite de ganho: 100 Brilhos por dia</span></div>
+      <div class="nivel"><div><strong id="carBig">✨ 0 Brilhos</strong><small id="carDia"></small></div><div class="mpr"><i id="carBarra"></i></div><span>Limite de ganho: 10.000 Brilhos por dia</span></div>
       <div class="abas" id="carAbas"><button data-t="ganhar" class="on">Ganhar mais Brilhos</button><button data-t="usar">Usar Brilhos</button></div>
       <div id="carLista"></div>
       <h3>Histórico</h3>
@@ -1374,6 +1381,7 @@ function abrirLink(u){if(!u||u.indexOf("SEU-")>-1){aviso("Link ainda não config
   window.open(u,"_blank")}
 const VIDEOS_LOCAIS=[];
 const BONUS_SEGUNDOS=10,BONUS_MOEDAS=1,BONUS_LIMITE_DIA=60;
+const vb=n=>(n*100).toLocaleString("pt-BR"); /* só muda o número na tela */
 const LIM_DIA=100,LIM_TEMPO=BONUS_LIMITE_DIA,LIM_ADS=3,EXCL={};
 const LOJA=[
 
@@ -1382,7 +1390,7 @@ const LOJA=[
   {e:"💎",t:"Emblema Brilhante",c:60,tipo:"emb",b:"💎"},
   {e:"🌈",t:"Emblema Arco-íris",c:80,tipo:"emb",b:"🌈"}
 ];
-const REGRAS_BR="Brilhos são benefícios dentro do app e não têm valor em dinheiro. Não podem ser vendidos, trocados por dinheiro nem comprados.\n\nComo ganhar: assistir vídeos (+"+BONUS_MOEDAS+" a cada "+BONUS_SEGUNDOS+" segundos, até "+BONUS_LIMITE_DIA+" por dia), check-in diário, convites, enviar um vídeo (+10, 1 vez por dia) e participar do Desafio do dia (+15, 1 vez por dia).\n\nLimite: no máximo 100 Brilhos por dia.\n\nComo usar: vídeos exclusivos, destaque no perfil, mais espaço para postar e emblemas.\n\nSó para maiores de 16 anos. Você nunca precisa pagar para ganhar Brilhos. O app pode corrigir ou cancelar Brilhos obtidos por abuso.";
+const REGRAS_BR="Brilhos são benefícios dentro do app e não têm valor em dinheiro. Não podem ser vendidos, trocados por dinheiro nem comprados.\n\nComo ganhar: assistir vídeos (+"+vb(BONUS_MOEDAS)+" a cada "+BONUS_SEGUNDOS+" segundos, até "+vb(BONUS_LIMITE_DIA)+" por dia), check-in diário, convites, enviar um vídeo (+1.000, 1 vez por dia) e participar do Desafio do dia (+1.500, 1 vez por dia).\n\nLimite: no máximo 10.000 Brilhos por dia.\n\nComo usar: vídeos exclusivos, destaque no perfil, mais espaço para postar e emblemas.\n\nSó para maiores de 16 anos. Você nunca precisa pagar para ganhar Brilhos. O app pode corrigir ou cancelar Brilhos obtidos por abuso.";
 let carTab="ganhar";
 function br(){
   const b=pref.br=pref.br||{saldo:0,hist:[],desb:[],slots:0,dest:0};
@@ -1404,12 +1412,12 @@ function ganharBr(n,txt,fonte,mudo){
   if(fonte==="tempo")b.hoje.tempo+=n;
   if(fonte==="ad")b.hoje.ads++;
   if(fonte==="tempo"&&b.hist[0]&&b.hist[0].t===txt&&Date.now()-b.hist[0].q<120000){b.hist[0].v+=n;b.hist[0].q=Date.now()}else{b.hist.unshift({q:Date.now(),t:txt,v:n});b.hist=b.hist.slice(0,100)}
-  salvarPref();if(!mudo){aviso("✨ +"+n+" Brilhos · "+txt);recado("✨","+"+n+" Brilhos · "+txt,"brilhos")}
+  salvarPref();if(!mudo){aviso("✨ +"+vb(n)+" Brilhos · "+txt);recado("✨","+"+vb(n)+" Brilhos · "+txt,"brilhos")}
   atuCar();return n;
 }
 async function usar(it){
   const b=br();
-  if(b.saldo<it.c)return aviso("Faltam "+(it.c-b.saldo)+" Brilhos");
+  if(b.saldo<it.c)return aviso("Faltam "+vb(it.c-b.saldo)+" Brilhos");
   if(cartOn()){
     if(!(await cartComprar(it)))return aviso("Não foi possível agora. Confira a internet e tente de novo.");
   }else{
@@ -1420,7 +1428,7 @@ async function usar(it){
     if(it.tipo==="emb")pref.emblemas=(pref.emblemas||[]).concat(it.b);
   }
   b.hist.unshift({q:Date.now(),t:it.t,v:-it.c});
-  salvarPref();confete();aviso(it.e+" Pronto! "+it.t);recado(it.e,"Você usou "+it.c+" Brilhos: "+it.t+".");
+  salvarPref();confete();aviso(it.e+" Pronto! "+it.t);recado(it.e,"Você usou "+vb(it.c)+" Brilhos: "+it.t+".");
   atuCar();if(it.tipo==="ex")montarFeed();
 }
 function anuncioPremiadoExemplo(){
@@ -1434,6 +1442,11 @@ function anuncioPremiadoExemplo(){
   fe.onclick=()=>{clearInterval(t);d.classList.remove("on")};
   ok.onclick=()=>{d.classList.remove("on");confete();ganharBr(10,"Anúncio opcional assistido","ad")};
 }
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#premio"))return;
+  if(!pref.conta||!pref.idade13)return aviso("Crie sua conta para ganhar Brilhos");
+  anuncioPremiado();
+});
 /* ANÚNCIOS (AdMob): premiado + intersticial + banner.
    Agora estão com os IDs de TESTE do Google (seguro para testar). Para publicar: troque teste por false
    e coloque os seus IDs (AdMob > Apps > Unidades de anúncio). Nunca clique nos seus próprios anúncios reais. */
@@ -1543,32 +1556,32 @@ async function convidar(){
   const txt="Venha para o ScrollPop! Use o meu código "+codigoConvite()+" ao criar sua conta.";
   try{if(!await compartilharNativo({title:"ScrollPop",text:txt,url:linkApp()||undefined})){await navigator.clipboard.writeText(txt);aviso("Convite copiado")}}catch(e){}
 }
-function atuCar(){const e=$("#carSaldo");if(e)e.textContent=br().saldo;if($("#carV").classList.contains("on"))montarCar()}
+function atuCar(){const e=$("#carSaldo");if(e)e.textContent=vb(br().saldo);if($("#carV").classList.contains("on"))montarCar()}
 function montarCar(){
   const b=br();
-  $("#carBig").textContent="✨ "+b.saldo+" Brilhos";
-  $("#carDia").textContent="Hoje: "+b.hoje.ganho+" / "+LIM_DIA;
+  $("#carBig").textContent="✨ "+vb(b.saldo)+" Brilhos";
+  $("#carDia").textContent="Hoje: "+vb(b.hoje.ganho)+" / "+vb(LIM_DIA);
   $("#carBarra").style.width=(b.hoje.ganho/LIM_DIA*100)+"%";
   document.querySelectorAll("#carAbas button").forEach(x=>x.classList.toggle("on",x.dataset.t===carTab));
   const l=$("#carLista");l.innerHTML="";
   const linha=(e,t,s,bot)=>{const it=el("div","mis"),tx=el("div","mtx");tx.append(el("strong","",t),el("small","",s));it.append(el("div","mic",e),tx);if(bot)it.append(bot);l.append(it)};
   const botao=(r,f,off)=>{const x=el("button","btn p",r);x.disabled=!!off;if(off)x.style.opacity=.5;x.onclick=f;return x};
   if(carTab==="ganhar"){
-    linha("⏱️","Assistir vídeos","+"+BONUS_MOEDAS+" Brilho a cada "+BONUS_SEGUNDOS+"s · hoje "+b.hoje.tempo+" / "+LIM_TEMPO);
+    linha("⏱️","Assistir vídeos","+"+vb(BONUS_MOEDAS)+" Brilhos a cada "+BONUS_SEGUNDOS+"s · hoje "+vb(b.hoje.tempo)+" / "+vb(LIM_TEMPO));
     const fimAd=b.hoje.ads>=LIM_ADS;
-    linha("🎬","Assistir anúncio","+10 Brilhos · hoje "+b.hoje.ads+" / "+LIM_ADS,botao(fimAd?"Volte amanhã":"Assistir",anuncioPremiado,fimAd));
-    linha("💌","Convidar amigos","Em breve: +25 Brilhos quando a pessoa criar a conta com o código "+codigoConvite()+".",botao("Convidar",convidar));
+    linha("🎬","Assistir anúncio","+1.000 Brilhos · hoje "+b.hoje.ads+" / "+LIM_ADS,botao(fimAd?"Volte amanhã":"Assistir",anuncioPremiado,fimAd));
+    linha("💌","Convidar amigos","Em breve: +2.500 Brilhos quando a pessoa criar a conta com o código "+codigoConvite()+".",botao("Convidar",convidar));
     const feito=!!(pref.cal&&pref.cal.ult===dataStr(new Date()));
-    linha("📅","Check-in diário","+5 Brilhos por dia · +15 no 7º dia",botao(feito?"Feito":"Check-in",()=>{checkin();montarCar()},feito));
+    linha("📅","Check-in diário","+500 Brilhos por dia · +1.500 no 7º dia",botao(feito?"Feito":"Check-in",()=>{checkin();montarCar()},feito));
   }else{
     LOJA.forEach(it=>{
       const tem=(it.tipo==="ex"&&b.desb.includes(it.id))||(it.tipo==="emb"&&(pref.emblemas||[]).includes(it.b))||(it.tipo==="slot"&&b.slots>=3);
-      linha(it.e,it.t,it.c+" Brilhos"+(it.tipo==="slot"?" · limite atual: "+limiteVideos()+" vídeos":"")+(it.tipo==="dest"&&destAtivo()?" · ativo":""),botao(tem?"Seu ✓":"Usar",()=>usar(it),tem));
+      linha(it.e,it.t,vb(it.c)+" Brilhos"+(it.tipo==="slot"?" · limite atual: "+limiteVideos()+" vídeos":"")+(it.tipo==="dest"&&destAtivo()?" · ativo":""),botao(tem?"Seu ✓":"Usar",()=>usar(it),tem));
     });
   }
   const h=$("#carHist");h.innerHTML="";
   if(!b.hist.length)h.append(el("div","dica","Nenhum movimento ainda."));
-  b.hist.slice(0,15).forEach(x=>{const r=el("div","lin2"),tx=el("div","mtx");tx.append(el("strong","",x.t),el("small","",new Date(x.q).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})));r.append(tx,el("b","",(x.v>0?"+":"")+x.v));h.append(r)});
+  b.hist.slice(0,15).forEach(x=>{const r=el("div","lin2"),tx=el("div","mtx");tx.append(el("strong","",x.t),el("small","",new Date(x.q).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})));r.append(tx,el("b","",(x.v>0?"+":"")+vb(x.v)));h.append(r)});
 }
 const DIF={assistir:"f",curtir:"f",comentar:"m",salvar:"f",seguir:"f",enviar:"d",compartilhar:"f",explorar:"f",maratona:"m"},DIFN={f:"Fácil",m:"Médio",d:"Difícil"};
 const AJUDA={assistir:["Fique cerca de 2 segundos em cada vídeo até chegar a 5.","inicio"],curtir:["Toque duas vezes no vídeo ou no coração.","inicio"],comentar:["Abra os comentários e escreva em 2 vídeos diferentes.","inicio"],salvar:["Toque em Salvar em qualquer vídeo.","inicio"],seguir:["Toque em + Seguir ao lado do nome do criador.","inicio"],enviar:["Envie um vídeo seu. Ele vai para aprovação antes de aparecer.","enviarV"],compartilhar:["Toque em Enviar em um vídeo e escolha como compartilhar.","inicio"],explorar:["Abra a aba Descobrir ou use a busca.","descV"],maratona:["Deixe os vídeos tocando: conta o tempo real assistido.","inicio"]};
@@ -1593,7 +1606,7 @@ function montarHero(m,nv){
   $("#hStreak").textContent="🔥 "+(pref.streak||0)+((pref.streak||0)===1?" dia":" dias");
   const ag=new Date(),fim=new Date(ag.getFullYear(),ag.getMonth(),ag.getDate()+1),mn=Math.floor((fim-ag)/60000);
   $("#hReset").textContent="⏳ reinicia em "+Math.floor(mn/60)+"h "+String(mn%60).padStart(2,"0")+"min";
-  $("#stM").textContent=m.ok.length+"/"+MISSOES.length;$("#stX").textContent=pref.xp||0;$("#stB").textContent=br().saldo;
+  $("#stM").textContent=m.ok.length+"/"+MISSOES.length;$("#stX").textContent=pref.xp||0;$("#stB").textContent=vb(br().saldo);
   const t=$("#trilha");t.innerHTML="";
   const barra=el("div","tbar"),fill=el("i");fill.style.width=Math.min(m.ok.length/MISSOES.length,1)*100+"%";barra.append(fill);
   [[3,"🎁"],[6,"⭐"],[MISSOES.length,"🏆"]].forEach(([n,e])=>{const mk=el("span","mk"+(m.ok.length>=n?" ok":""),e);mk.style.left=(n/MISSOES.length*100)+"%";barra.append(mk)});
@@ -1609,7 +1622,7 @@ const CONQ=[
   {e:"🤝",t:"Sociável",d:"Seguir 3 criadores",ok:()=>pref.seg.length>=3},
   {e:"🔖",t:"Colecionador",d:"Salvar 3 vídeos",ok:()=>pref.salvos.length>=3},
   {e:"🔥",t:"Em chamas",d:"3 dias de sequência",ok:()=>(pref.streak||0)>=3},
-  {e:"✨",t:"Brilhante",d:"Ganhar 50 Brilhos",ok:()=>br().hist.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0)>=50},
+  {e:"✨",t:"Brilhante",d:"Ganhar 5.000 Brilhos",ok:()=>br().hist.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0)>=50},
   {e:"🏆",t:"Constância",d:"Check-in de 7 dias",ok:()=>(pref.emblemas||[]).includes("🏆")},
   {e:"💎",t:"Colecionador de brilho",d:"Comprar um emblema",ok:()=>(pref.emblemas||[]).includes("💎")||(pref.emblemas||[]).includes("🌈")}
 ];
@@ -1628,7 +1641,7 @@ function premioConq(){
   if(p.pago<PREMIO_BR){const n=ganharBr(PREMIO_BR-p.pago,"Prêmio das conquistas",null,true);if(n>0){p.pago+=n;salvarPref()}}
   if(!p.visto&&!document.hidden&&!document.querySelector("#dlg.on,#login.on,#cad.on,#sms.on,#boas.on,#onb.on,#regras.on,#folha.on,#opcV.on,#estudio.on,[data-camada],.obVeu,.stOv")){
     p.visto=1;salvarPref();recado("👑","Você virou Lenda do ScrollPop!","brilhos");
-    dialogo({t:"👑 Lenda do ScrollPop",p:"Você completou todas as conquistas! Ganhou o selo no perfil e "+PREMIO_BR+" Brilhos"+(p.pago<PREMIO_BR?" (parte entra nos próximos dias, por causa do limite diário).":"."),botoes:[["Oba!",1,"p"]]});
+    dialogo({t:"👑 Lenda do ScrollPop",p:"Você completou todas as conquistas! Ganhou o selo no perfil e "+vb(PREMIO_BR)+" Brilhos"+(p.pago<PREMIO_BR?" (parte entra nos próximos dias, por causa do limite diário).":"."),botoes:[["Oba!",1,"p"]]});
     if(atualV==="perfil")montarPerfil();
   }
 }
@@ -1637,7 +1650,7 @@ function montarConq(g){
   const w=el("div","conq"),n=CONQ.filter(c=>c.ok()).length;
   const t=el("small","","Conquistas: "+n+" de "+CONQ.length);t.style.gridColumn="1/-1";t.style.fontWeight="700";
   const pm=el("div","cqPremio"),br_=el("div","mpr"),bi=el("i");bi.style.width=(pref.premioConq?100:n/CONQ.length*100)+"%";br_.append(bi);
-  pm.append(el("b","","👑"),el("strong","","Lenda do ScrollPop"),el("small","",pref.premioConq?"Prêmio conquistado: selo no perfil e "+PREMIO_BR+" Brilhos":"Complete tudo e ganhe o selo + "+PREMIO_BR+" Brilhos"),br_,t);
+  pm.append(el("b","","👑"),el("strong","","Lenda do ScrollPop"),el("small","",pref.premioConq?"Prêmio conquistado: selo no perfil e "+vb(PREMIO_BR)+" Brilhos":"Complete tudo e ganhe o selo + "+vb(PREMIO_BR)+" Brilhos"),br_,t);
   w.append(pm);
   CONQ.forEach(c=>{const ok=c.ok(),x=el("div","cq"+(ok?"":" off"));x.append(el("b","",c.e),el("strong","",c.t),el("small","",ok?"Conquistada ✅":c.d));w.append(x)});
   g.append(w);
@@ -1696,7 +1709,7 @@ function catRec(x){
 function lembretes(){
   if(!pref.conta||pref.lemb===dataStr(new Date()))return;
   pref.lemb=dataStr(new Date());
-  if(!(pref.cal&&pref.cal.ult===dataStr(new Date())))recado("📅","Seu check-in de hoje está disponível: +5 Brilhos esperando!","missoes");
+  if(!(pref.cal&&pref.cal.ult===dataStr(new Date())))recado("📅","Seu check-in de hoje está disponível: +500 Brilhos esperando!","missoes");
   recado("🦊","Vivi: "+(MISSOES.length-estadoM().ok.length)+" missões esperando por você hoje. Bora?","vivi");
   salvarPref();
 }
@@ -1906,8 +1919,8 @@ function atuMoeda(){
   m.style.display="flex";
   const b=br(),cheio=b.hoje.ganho>=LIM_DIA||b.hoje.tempo>=LIM_TEMPO,resto=b.hoje.seg%BONUS_SEGUNDOS;
   $("#mAnel").style.strokeDashoffset=226*(1-(cheio?1:resto/BONUS_SEGUNDOS));
-  $("#mSaldo").textContent=b.saldo;
-  $("#mLeg").textContent=cheio?"máx. hoje":(moedaPausa?"próximo vídeo":"+"+BONUS_MOEDAS+" em "+(BONUS_SEGUNDOS-resto)+"s");
+  $("#mSaldo").textContent=vb(b.saldo);
+  $("#mLeg").textContent=cheio?"máx. hoje":(moedaPausa?"próximo vídeo":"+"+vb(BONUS_MOEDAS)+" em "+(BONUS_SEGUNDOS-resto)+"s");
   m.classList.toggle("limite",cheio);m.classList.toggle("pausa",moedaPausa&&!cheio);
   if(moedaUlt>=0&&b.saldo>moedaUlt)animarMoeda(b.saldo-moedaUlt);
   moedaUlt=b.saldo;
@@ -1916,7 +1929,7 @@ function animarMoeda(n){
   const c=$("#mCoin"),a=document.querySelector("#moeda .mAnel"),s=$("#mSaldoBox");
   c.classList.remove("gira");a.classList.remove("brilha");s.classList.remove("bump");void c.offsetWidth;
   c.classList.add("gira");a.classList.add("brilha");s.classList.add("bump");
-  const p=el("span","mais1","+"+n);a.append(p);setTimeout(()=>p.remove(),1000);
+  const p=el("span","mais1","+"+vb(n));a.append(p);setTimeout(()=>p.remove(),1000);
   if(navigator.vibrate)navigator.vibrate(8);
 }
 /* ===== LOGIN DE VERDADE (Firebase Authentication) =====
@@ -3427,8 +3440,8 @@ async function spLiberarTroca(){
     return !!q.val;
   }
   const dias=Math.ceil(esp/864e5),b=br();
-  if(b.saldo<PERFIL_PRECO){await dialogo({t:"Ainda não dá para trocar",p:"Faltam "+dias+" dia(s) para a troca grátis.\n\nPara trocar agora são "+PERFIL_PRECO+" Brilhos. Você tem "+b.saldo+".",botoes:[["Entendi",1,"p"]]});return false}
-  const q=await dialogo({t:"Trocar agora?",p:"Faltam "+dias+" dia(s) para a troca grátis.\n\nTrocar agora custa "+PERFIL_PRECO+" Brilhos. Você tem "+b.saldo+".",botoes:[["Cancelar",0],["Pagar e trocar",1,"p"]]});
+  if(b.saldo<PERFIL_PRECO){await dialogo({t:"Ainda não dá para trocar",p:"Faltam "+dias+" dia(s) para a troca grátis.\n\nPara trocar agora são "+vb(PERFIL_PRECO)+" Brilhos. Você tem "+vb(b.saldo)+".",botoes:[["Entendi",1,"p"]]});return false}
+  const q=await dialogo({t:"Trocar agora?",p:"Faltam "+dias+" dia(s) para a troca grátis.\n\nTrocar agora custa "+vb(PERFIL_PRECO)+" Brilhos. Você tem "+vb(b.saldo)+".",botoes:[["Cancelar",0],["Pagar e trocar",1,"p"]]});
   if(!q.val)return false;
   if(cartOn()){
     if(!(await cartComprar({c:PERFIL_PRECO,tipo:"perfil"}))){aviso("Não foi possível usar os Brilhos agora");return false}
@@ -8692,11 +8705,11 @@ html .mAt button{font-size:14px!important}
     [/^(\d+) dias?$/,["$1 day|$1 days","$1 día|$1 días","$1 jour|$1 jours","$1 Tag|$1 Tage","$1 giorno|$1 giorni"]],
     [/^([^A-Za-z0-9]*)Missão cumprida!?( \+\d+ XP)?$/,["$1Mission complete!$2","$1¡Misión cumplida!$2","$1Mission accomplie !$2","$1Mission erfüllt!$2","$1Missione completata!$2"]],
     [/^Vivi: (\d+) missões esperando por você hoje\. Bora\?$/,["Vivi: $1 missions waiting for you today. Ready?","Vivi: $1 misiones te esperan hoy. ¿Vamos?","Vivi : $1 missions vous attendent aujourd’hui. On y va ?","Vivi: Heute warten $1 Missionen auf dich. Los?","Vivi: $1 missioni ti aspettano oggi. Andiamo?"]],
-    [/^([^A-Za-z0-9+]*)(\+\d+) Brilhos · Participou do Desafio do dia$/,["$1$2 Sparkles · Joined the Daily Challenge","$1$2 Brillos · Participaste en el Desafío del día","$1$2 Éclats · Défi du jour relevé","$1$2 Funken · Bei der Tages-Challenge mitgemacht","$1$2 Scintille · Sfida del giorno completata"]]
+    [/^([^A-Za-z0-9+]*)(\+[\d.]+) Brilhos · Participou do Desafio do dia$/,["$1$2 Sparkles · Joined the Daily Challenge","$1$2 Brillos · Participaste en el Desafío del día","$1$2 Éclats · Défi du jour relevé","$1$2 Funken · Bei der Tages-Challenge mitgemacht","$1$2 Scintille · Sfida del giorno completata"]]
   ];
   function fixo(k){
     if(L==="hi"){var H={"Histórico de visualização": "देखने का इतिहास", "Vídeos que você já assistiu": "आपके देखे हुए वीडियो", "Vídeos salvos": "सहेजे गए वीडियो", "Seus favoritos": "आपके पसंदीदा", "Notificações": "सूचनाएँ", "Ativadas": "चालू", "Desativadas": "बंद", "Central do Criador": "क्रिएटर केंद्र", "Números dos seus vídeos": "आपके वीडियो के आँकड़े", "Impulsionar com Brilhos": "चमक से बढ़ावा दें", "Destaque seu perfil e ganhe espaço": "अपनी प्रोफ़ाइल को उभारें", "Regras da comunidade": "समुदाय के नियम", "Sair": "लॉग आउट", "Sair da conta": "लॉग आउट", "Alterar senha": "पासवर्ड बदलें"};if(Object.prototype.hasOwnProperty.call(H,k))return H[k];var z=k.match(/^(\d+) dias?$/);if(z)return z[1]+" दिन";}
-    if(L==="ja"){var J={"Reações e envios": "いいねとシェア", "Respostas e marcações": "返信とタグ", "Novos seguidores": "新しいフォロワー", "Conversas": "トーク", "CONVERSAS": "トーク", "Toque para conversar": "タップしてトーク", "Central de Missões": "ミッションセンター", "Carteira de Brilhos": "キラキラウォレット", "Novidades da comunidade": "コミュニティのお知らせ", "Equipe ScrollPop": "ScrollPopチーム", "Oficial": "公式", "Os avisos sobre seus vídeos aparecem aqui.": "動画に関するお知らせはここに表示されます。", "Preferências de avisos": "通知の設定", "Limpar mensagens": "メッセージを消去", "⏱️ Missão cumprida! +20 XP": "⏱️ ミッション達成！ +20 XP", "Buscar vídeos, #hashtags ou criadores": "動画、#ハッシュタグ、クリエイターを検索", "Os stories de quem você segue aparecem aqui": "フォロー中の人のストーリーはここに表示されます", "Seu story": "あなたのストーリー", "Tudo": "すべて", "Vídeos": "ビデオ", "Criadores": "クリエイター", "#Hashtags": "#ハッシュタグ", "Mural": "ウォール", "Salvos": "保存済み", "Novela": "ドラマ", "Perto de você": "近く", "Comunidade": "コミュニティ", "...mais": "...もっと見る", "Desafio": "チャレンジ", "🎯 Desafio": "🎯 チャレンジ"};if(Object.prototype.hasOwnProperty.call(J,k))return J[k];var q;if((q=k.match(/^há (\d+) (min|h|d)$/)))return q[1]+({min:"分",h:"時間",d:"日"})[q[2]]+"前";if((q=k.match(/^Vivi: (\d+) missões esperando por você hoje\. Bora\?$/)))return "Vivi: 今日は"+q[1]+"個のミッションがあります。やってみよう！";if((q=k.match(/^\+(\d+) Brilhos · Participou do Desafio do dia$/)))return "+"+q[1]+" キラキラ · 今日のチャレンジに参加";if((q=k.match(/^(.+) começou a seguir você$/)))return q[1]+"さんがあなたをフォローしました";}
+    if(L==="ja"){var J={"Reações e envios": "いいねとシェア", "Respostas e marcações": "返信とタグ", "Novos seguidores": "新しいフォロワー", "Conversas": "トーク", "CONVERSAS": "トーク", "Toque para conversar": "タップしてトーク", "Central de Missões": "ミッションセンター", "Carteira de Brilhos": "キラキラウォレット", "Novidades da comunidade": "コミュニティのお知らせ", "Equipe ScrollPop": "ScrollPopチーム", "Oficial": "公式", "Os avisos sobre seus vídeos aparecem aqui.": "動画に関するお知らせはここに表示されます。", "Preferências de avisos": "通知の設定", "Limpar mensagens": "メッセージを消去", "⏱️ Missão cumprida! +20 XP": "⏱️ ミッション達成！ +20 XP", "Buscar vídeos, #hashtags ou criadores": "動画、#ハッシュタグ、クリエイターを検索", "Os stories de quem você segue aparecem aqui": "フォロー中の人のストーリーはここに表示されます", "Seu story": "あなたのストーリー", "Tudo": "すべて", "Vídeos": "ビデオ", "Criadores": "クリエイター", "#Hashtags": "#ハッシュタグ", "Mural": "ウォール", "Salvos": "保存済み", "Novela": "ドラマ", "Perto de você": "近く", "Comunidade": "コミュニティ", "...mais": "...もっと見る", "Desafio": "チャレンジ", "🎯 Desafio": "🎯 チャレンジ"};if(Object.prototype.hasOwnProperty.call(J,k))return J[k];var q;if((q=k.match(/^há (\d+) (min|h|d)$/)))return q[1]+({min:"分",h:"時間",d:"日"})[q[2]]+"前";if((q=k.match(/^Vivi: (\d+) missões esperando por você hoje\. Bora\?$/)))return "Vivi: 今日は"+q[1]+"個のミッションがあります。やってみよう！";if((q=k.match(/^\+([\d.]+) Brilhos · Participou do Desafio do dia$/)))return "+"+q[1]+" キラキラ · 今日のチャレンジに参加";if((q=k.match(/^(.+) começou a seguir você$/)))return q[1]+"さんがあなたをフォローしました";}
     var i=["en","es","fr","de","it"].indexOf(L);if(i<0)return null;
     if(Object.prototype.hasOwnProperty.call(G,k))return G[k][i];
     for(var j=0;j<R.length;j++){
