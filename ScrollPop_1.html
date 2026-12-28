@@ -596,6 +596,11 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
 #premio u::after{content:"";position:absolute;left:6px;top:4px;border-left:7px solid #5a2e00;border-top:4px solid transparent;border-bottom:4px solid transparent}
 #premio b{margin-top:-7px;position:relative;padding:2px 10px;border-radius:99px;background:linear-gradient(#FFE38A,#FFB81F);color:#5a2e00;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 #premio:active{transform:scale(.92)}
+#premio{touch-action:none;-webkit-user-select:none;user-select:none;animation:premioEntra .3s ease}
+#premio.sumido{display:none}
+#premio.arrasta{transform:scale(1.07);filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+#premio .pX{position:absolute;left:-10px;top:-10px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.75);color:#fff;font:700 15px/22px sans-serif;text-align:center}
+@keyframes premioEntra{from{opacity:0;scale:.6}}
 </style>
 </head>
 <body>
@@ -605,7 +610,7 @@ body #moeda .mX{top:50%;right:4px;transform:translateY(-50%);background:none;box
   <header><div class="logo"><i></i></div><h1>ScrollPop</h1><span style="flex:1"></span><button class="hb" id="hMis" aria-label="Missões">🎯</button><button class="hb" id="hBusca" aria-label="Buscar">🔍</button><button class="hb" id="hTema" aria-label="Alternar tema">🌙</button></header>
   <div id="barra"><div class="abas"><button id="aLive">Live</button><button id="aCom">Comunidade</button><button id="aCid">Perto de você</button><button id="aNov">Novela</button><button id="aSeg">Seguindo</button><button id="aPv" class="on">Para você</button></div><button id="bBuscaI" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><input id="busca" class="cp" placeholder="Buscar vídeos ou criadores"></div>
   <main>
-    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="premio" type="button" aria-label="Assistir anúncio e ganhar 1.000 Brilhos"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M3 8h8v4H3zM13 8h8v4h-8zM4.5 13.5H11V21H6a1.5 1.5 0 0 1-1.5-1.5zM13 13.5h6.5v6A1.5 1.5 0 0 1 18 21h-5z"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" d="M12 7.5C10.5 3 6.5 2.8 7 5.5 7.400 7.200 10 7.500 12 7.500zm0 0C13.500 3 17.500 2.800 17 5.500c-.400 1.700-3 2-5 2z"/></svg><u></u></i><b>+1.000</b></button><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><g fill="#FFD35A" stroke="#C77D0A" stroke-width="1.2"><circle cx="13" cy="18" r="6"/><circle cx="35" cy="18" r="6"/><circle cx="19" cy="12" r="7"/><circle cx="30" cy="11" r="7"/><circle cx="24" cy="18" r="7"/></g><g fill="#FFF3C4"><circle cx="18" cy="10" r="2.5"/><circle cx="29" cy="9" r="2.5"/></g><path d="M9 21H39L34 45H14Z" fill="#fff"/><path d="M9 21H15L18 45H14ZM21 21H27L26.5 45H21.5ZM33 21H39L34 45H30Z" fill="#F0384A"/><rect x="7" y="19" width="34" height="5" rx="2.5" fill="#FFB81F"/><circle cx="24" cy="33" r="7" fill="#FFC933" stroke="#fff" stroke-width="1.5"/><path d="M24 28.5L25.4 31.6L28.5 33L25.4 34.4L24 37.5L22.6 34.4L19.5 33L22.6 31.6Z" fill="#fff"/></svg></span><em class="mBonus">Bônus</em></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
+    <section id="inicio" class="view on"><div id="feed"></div><div id="hud"><button class="hudA" id="hudM" aria-label="Ver missões"><span id="hudMt"></span><i class="hudB"><b id="hudMb"></b></i></button></div><button id="premio" type="button" aria-label="Assistir anúncio e ganhar 1.000 Brilhos"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M3 8h8v4H3zM13 8h8v4h-8zM4.5 13.5H11V21H6a1.5 1.5 0 0 1-1.5-1.5zM13 13.5h6.5v6A1.5 1.5 0 0 1 18 21h-5z"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" d="M12 7.5C10.5 3 6.5 2.8 7 5.5 7.400 7.200 10 7.500 12 7.500zm0 0C13.500 3 17.500 2.800 17 5.500c-.400 1.700-3 2-5 2z"/></svg><u></u></i><b>+1.000</b><span class="pX" role="button" aria-label="Esconder por 10 minutos">×</span></button><button id="moeda" aria-label="Moeda de bônus. Toque para abrir a carteira de Brilhos"><span class="mAnel"><svg viewBox="0 0 80 80"><circle class="mT" cx="40" cy="40" r="36"/><circle class="mP" id="mAnel" cx="40" cy="40" r="36"/></svg><span class="mCoin" id="mCoin"><svg viewBox="0 0 48 48"><g fill="#FFD35A" stroke="#C77D0A" stroke-width="1.2"><circle cx="13" cy="18" r="6"/><circle cx="35" cy="18" r="6"/><circle cx="19" cy="12" r="7"/><circle cx="30" cy="11" r="7"/><circle cx="24" cy="18" r="7"/></g><g fill="#FFF3C4"><circle cx="18" cy="10" r="2.5"/><circle cx="29" cy="9" r="2.5"/></g><path d="M9 21H39L34 45H14Z" fill="#fff"/><path d="M9 21H15L18 45H14ZM21 21H27L26.5 45H21.5ZM33 21H39L34 45H30Z" fill="#F0384A"/><rect x="7" y="19" width="34" height="5" rx="2.5" fill="#FFB81F"/><circle cx="24" cy="33" r="7" fill="#FFC933" stroke="#fff" stroke-width="1.5"/><path d="M24 28.5L25.4 31.6L28.5 33L25.4 34.4L24 37.5L22.6 34.4L19.5 33L22.6 31.6Z" fill="#fff"/></svg></span><em class="mBonus">Bônus</em></span><span class="mSaldo" id="mSaldoBox"><b id="mSaldo">0</b><small id="mLeg"></small></span><span class="mX" id="mX" role="button" aria-label="Esconder a moeda por alguns minutos">×</span></button></section>
     <section id="perfil" class="view">
       <div class="topo">
 <div class="capa" id="pCapa"></div>
@@ -1442,8 +1447,11 @@ function anuncioPremiadoExemplo(){
   fe.onclick=()=>{clearInterval(t);d.classList.remove("on")};
   ok.onclick=()=>{d.classList.remove("on");confete();ganharBr(10,"Anúncio opcional assistido","ad")};
 }
+function premioVer(){const p=$("#premio");if(p)p.classList.toggle("sumido",(pref.premioAte||0)>Date.now())}
+setInterval(premioVer,1000);
 document.addEventListener("click",e=>{
   if(!e.target.closest("#premio"))return;
+  if(e.target.closest(".pX")){pref.premioAte=Date.now()+600000;salvarPref();premioVer();return aviso("O prêmio volta em 10 minutos")}
   if(!pref.conta||!pref.idade13)return aviso("Crie sua conta para ganhar Brilhos");
   anuncioPremiado();
 });
@@ -3915,7 +3923,7 @@ $("#bBuscaI").onclick=function(){$("#hBusca").click()};
     var l=p.s==="l"?"10px":"auto",r=p.s==="r"?"10px":"auto";
     if(el.style.top!==y)el.style.top=y;if(el.style.left!==l)el.style.left=l;if(el.style.right!==r)el.style.right=r;
   }
-  function tudo(){if(arr)return;aplicar($("#hud"),"hud");aplicar($("#moeda"),"moeda")}
+  function tudo(){if(arr)return;aplicar($("#hud"),"hud");aplicar($("#moeda"),"moeda");aplicar($("#premio"),"premio")}
   function tornar(el,handle,k){
     var id=null,sx,sy,ox,oy,mov=false;
     handle.addEventListener("pointerdown",function(e){if(e.button>0)return;id=e.pointerId;sx=e.clientX;sy=e.clientY;var r=el.getBoundingClientRect(),h=host.getBoundingClientRect();ox=r.left-h.left;oy=r.top-h.top;mov=false;try{handle.setPointerCapture(id)}catch(x){}});
@@ -3938,7 +3946,8 @@ $("#bBuscaI").onclick=function(){$("#hBusca").click()};
     handle.addEventListener("pointerup",fim);handle.addEventListener("pointercancel",fim);
     handle.addEventListener("click",function(e){if(bloq){e.stopImmediatePropagation();e.preventDefault()}},true);
   }
-  tornar($("#hud"),$("#hudM"),"hud");tornar($("#moeda"),$("#moeda"),"moeda");
+  tornar($("#hud"),$("#hudM"),"hud");tornar($("#moeda"),$("#moeda"),"moeda");tornar($("#premio"),$("#premio"),"premio");
+  $("#premio .pX").addEventListener("pointerdown",function(e){e.stopPropagation()});premioVer();tudo();
   setInterval(tudo,800);window.addEventListener("resize",tudo);
   setTimeout(function(){if(pref.conta&&!pref.dicaArr&&atualV==="inicio"){pref.dicaArr=1;salvarPref();aviso("Dica: arraste o contador para mudar de lugar")}},4000);
 })();
