@@ -1028,13 +1028,11 @@ function spAdiantar(card){
     const f=card.parentElement;if(!f)return;
     if(Math.abs(card.getBoundingClientRect().top-f.getBoundingClientRect().top)>card.clientHeight/2)return;
     let n=card.nextElementSibling,falta=1;
-    while(n&&falta){const v=n.querySelector("video");if(v){spCarregar(v);v.preload=spFraco()?"metadata":"auto";falta--}n=n.nextElementSibling}
+    while(n&&falta){const v=n.querySelector("video");if(v){spCarregar(v);v.preload="metadata";falta--}n=n.nextElementSibling}
   };
   if(!m.paused&&m.readyState>=3)ir();else m.addEventListener("playing",ir,{once:true});
 }
-function spFluido(u){
-  return String(u||"").replace(/(res\.cloudinary\.com\/[^\/]+\/video\/upload\/)(q_auto:good,w_1080,c_limit\/|(?=v\d+\/))/,"$1f_mp4,vc_h264,"+(spRedeFraca()?"q_auto:good,w_720":"q_auto:best,w_1080")+",c_limit/");
-}
+function spFluido(u){return String(u||"")}
 function spCarregar(v){
   if(v.dataset.capa){const pu=v.dataset.capa,im=new Image();delete v.dataset.capa;im.onload=()=>{v.poster=pu};im.src=pu}
   if(v.dataset.guardado){v.preload="metadata";const o=v.dataset.guardado,f=v.spSemAjuste?o:spFluido(o);if(f!==o)v.dataset.original=o;v.src=f;delete v.dataset.guardado}
@@ -2026,7 +2024,7 @@ const CLD_CLOUD="v2o546ni",CLD_PRESET="lgbt07qj";
 const NUVEM_ATIVA=FIREBASE_ATIVO&&!!FS,NUVEM_VIDEOS=NUVEM_ATIVA&&!CLD_CLOUD.startsWith("SEU-")&&!CLD_PRESET.startsWith("SEU-");
 const URL_CLD="https://api.cloudinary.com/v1_1/"+CLD_CLOUD+"/video/upload";
 /* Endereço otimizado: o Cloudinary reduz o tamanho e entrega em MP4 leve (até 720px). */
-function urlLeve(j){return "https://res.cloudinary.com/"+CLD_CLOUD+"/video/upload/q_auto:good,w_1080,c_limit/"+j.public_id+".mp4"}
+function urlLeve(j){if(j.r2)return j.r2;return "https://res.cloudinary.com/"+CLD_CLOUD+"/video/upload/q_auto:good,w_720,c_limit/"+j.public_id+".mp4"}
 const igual=(c,v)=>({type:"where",fieldPath:c,opStr:"==",value:v});
 /* Nome sempre atual: lê o perfil da pessoa em vez do nome antigo guardado */
 const spPessoas={};
@@ -2516,7 +2514,42 @@ async function nuvemPendentesAdm(){
   try{(await nuvemConsulta([igual("status","aguardando")])).forEach(s=>{if(!videos.some(x=>String(x.id)==="c"+s.id||x.nuvemId===s.id||String(x.id)===s.id))videos.push(vCloud(s,(s.data||{}).autorUid===pref.uid))})}catch(e){}
 }
 /* Envio com barra de progresso (fetch não informa o andamento, então usamos XMLHttpRequest) */
+/* ===== Vídeos no Cloudflare R2. Vazio = continua no Cloudinary ===== */
+const R2_URL="https://vidios.vandersoncruzmonteiro4.workers.dev";
+async function r2Enviar(arq,onp){
+  const P=window.Capacitor.Plugins,FSys=P.Filesystem,VE=P.VideoEditor;
+  const nome="env_"+Date.now()+".mp4",dir="CACHE",PASSO=3*1024*1024;
+  let saida=null,ouvir=null;
+  const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(b)});
+  try{
+    aviso("Preparando vídeo…");
+    for(let i=0;i<arq.size;i+=PASSO){
+      const data=await b64(arq.slice(i,i+PASSO));
+      await FSys[i?"appendFile":"writeFile"]({path:nome,directory:dir,data});
+    }
+    const {uri}=await FSys.getUri({path:nome,directory:dir});
+    ouvir=await VE.addListener("transcodeProgress",e=>onp&&onp(Math.round((e.progress||0)*50)));
+    const r=await VE.edit({path:uri,transcode:{width:720,height:1280,keepAspectRatio:true,fps:30}});
+    saida=r.file.path;
+    const blob=await (await fetch(window.Capacitor.convertFileSrc(saida))).blob();
+    if(!blob.size||blob.size>40*1024*1024)throw new Error("vídeo grande demais");
+    const token=(await FB.getIdToken()).token;
+    return await new Promise((ok,no)=>{
+      const x=new XMLHttpRequest();x.open("PUT",R2_URL+"/enviar");
+      x.setRequestHeader("Authorization","Bearer "+token);x.setRequestHeader("Content-Type","video/mp4");
+      x.upload.onprogress=e=>e.lengthComputable&&onp&&onp(50+Math.round(e.loaded/e.total*50));
+      x.onload=()=>{if(x.status!==200)return no(new Error("envio "+x.status));const c=JSON.parse(x.responseText).chave;ok({public_id:c,r2:R2_URL+"/"+c,secure_url:R2_URL+"/"+c})};
+      x.onerror=()=>no(new Error("sem internet"));x.send(blob);
+    });
+  }finally{
+    if(ouvir)ouvir.remove();
+    FSys.deleteFile({path:nome,directory:dir}).catch(()=>{});
+    if(saida)FSys.deleteFile({path:saida}).catch(()=>{});
+  }
+}
 function cldEnviar(url,fd,onp){
+  const P=window.Capacitor&&window.Capacitor.Plugins;
+  if(R2_URL&&url===URL_CLD&&FB&&P&&P.VideoEditor&&P.Filesystem)return r2Enviar(fd.get("file"),onp);
   return new Promise((ok,erro)=>{
     const x=new XMLHttpRequest();x.open("POST",url);x.timeout=10*60*1000;
     x.upload.onprogress=e=>{if(e.lengthComputable&&onp)onp(Math.round(e.loaded/e.total*100))};
