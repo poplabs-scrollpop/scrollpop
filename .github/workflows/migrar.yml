@@ -1,0 +1,21 @@
+name: Copiar videos para o R2
+on:
+  workflow_dispatch:
+    inputs:
+      limite:
+        description: "Quantos videos copiar (0 = todos)"
+        default: "1"
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@13
+      - run: node migrar.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          MIGRAR: ${{ secrets.MIGRAR }}
+          LIMITE: ${{ inputs.limite }}
