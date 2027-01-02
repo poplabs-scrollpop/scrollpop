@@ -2363,7 +2363,7 @@ async function stPublicar(blob,tipo,texto,onp){
   const fd=new FormData();fd.append("file",blob,tipo==="image"?"story.jpg":"story.mp4");fd.append("upload_preset",CLD_PRESET);
   fd.append("public_id","story_"+pref.uid+"_"+Date.now());fd.append("tags","scrollpop,story,"+pref.uid);
   const j=await cldEnviar("https://api.cloudinary.com/v1_1/"+CLD_CLOUD+"/auto/upload",fd,onp);
-  const url=tipo==="image"?"https://res.cloudinary.com/"+CLD_CLOUD+"/image/upload/q_auto,w_1080,c_limit/"+j.public_id+"."+(j.format||"jpg"):urlLeve(j);
+  const url=tipo==="image"&&!j.r2?"https://res.cloudinary.com/"+CLD_CLOUD+"/image/upload/q_auto,w_1080,c_limit/"+j.public_id+"."+(j.format||"jpg"):urlLeve(j);
   const criado=Date.now();
   await FS.setDocument({reference:"stories/"+pref.uid+"_"+criado,data:{autorUid:pref.uid,autorNome:eu.nome,autorFoto:pref.fotoUrl||"",tipo,url,texto,criado,expira:criado+ST_DUR,status:"aguardando"}});
 }
@@ -2550,9 +2550,25 @@ async function r2Enviar(arq,onp){
     if(saida)FSys.deleteFile({path:saida}).catch(()=>{});
   }
 }
+/* fotos, áudios e outros arquivos vão direto para o R2, sem passar pelo compressor */
+async function r2Direto(arq,onp){
+  if(!arq.size||arq.size>40*1024*1024)throw new Error("arquivo grande demais");
+  const token=(await FB.getIdToken()).token;
+  return new Promise((ok,no)=>{
+    const x=new XMLHttpRequest();x.open("PUT",R2_URL+"/enviar");x.timeout=10*60*1000;x.ontimeout=()=>no(new Error("tempo"));
+    x.setRequestHeader("Authorization","Bearer "+token);x.setRequestHeader("Content-Type",arq.type||"");
+    x.upload.onprogress=e=>e.lengthComputable&&onp&&onp(Math.round(e.loaded/e.total*100));
+    x.onload=()=>{if(x.status!==200)return no(new Error("envio "+x.status));const c=JSON.parse(x.responseText).chave;ok({public_id:c,r2:R2_URL+"/"+c,secure_url:R2_URL+"/"+c})};
+    x.onerror=()=>no(new Error("sem internet"));x.send(arq);
+  });
+}
 function cldEnviar(url,fd,onp){
-  const P=window.Capacitor&&window.Capacitor.Plugins;
-  if(R2_URL&&url===URL_CLD&&FB&&P&&P.VideoEditor&&P.Filesystem)return r2Enviar(fd.get("file"),onp);
+  const P=window.Capacitor&&window.Capacitor.Plugins,arq=fd.get("file");
+  /* só a marca d'água (texto data:) ainda usa o Cloudinary: ela serve aos vídeos antigos */
+  if(R2_URL&&FB&&arq instanceof Blob){
+    if(/^video\//.test(arq.type)&&P&&P.VideoEditor&&P.Filesystem)return r2Enviar(arq,onp);
+    return r2Direto(arq,onp);
+  }
   return new Promise((ok,erro)=>{
     const x=new XMLHttpRequest();x.open("POST",url);x.timeout=10*60*1000;
     x.upload.onprogress=e=>{if(e.lengthComputable&&onp)onp(Math.round(e.loaded/e.total*100))};
