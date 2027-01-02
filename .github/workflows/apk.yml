@@ -12,6 +12,7 @@ on:
     paths:
       - 'ScrollPop_1.html'
       - 'icone.png'
+      - 'marca-video.py'
       - '.github/workflows/apk.yml'
 
 permissions:
@@ -108,6 +109,9 @@ jobs:
           grep -nE "screenOrientation|RECORD_AUDIO" "$M"
       - name: Botao voltar do Android
         run: cd build && npm install --legacy-peer-deps --no-audit --no-fund @capacitor/app@8 @capacitor/local-notifications@8 @capacitor/push-notifications@8 @capacitor/filesystem@8 @whiteguru/capacitor-plugin-video-editor@8 && mkdir -p android/app/src/main/res/drawable && cp ../ic_stat_scrollpop.xml android/app/src/main/res/drawable/ && sed -i 's#</application>#<meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_scrollpop"/><meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="lembretes"/></application>#' android/app/src/main/AndroidManifest.xml && python3 ../ajustes-android.py
+
+      - name: Marca nos videos baixados
+        run: cd build && python3 ../marca-video.py
 
       - name: Sincronizar
         working-directory: build
