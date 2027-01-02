@@ -3230,7 +3230,40 @@ async function cidadeAtual(){
     return c.slice(0,40);
   }catch(e){aviso("Não consegui usar a localização. Digite o nome da cidade.");return ""}
 }
-async function pedirCidade(){const q=await dialogo({t:"Qual é a sua cidade?",p:"Mostramos vídeos com a hashtag da cidade (ex.: #manaus).",campo:pref.cidade||"",botoes:[["Cancelar",0],["📍 Usar localização",2],["Salvar",1,"p"]]});if(!q.val)return false;const c=q.val===2?await cidadeAtual():String(q.txt||"").trim().slice(0,40);if(c.length<2)return false;pref.cidade=c;salvarPref();return true}
+function folhaCidade(atual){
+  return new Promise(ok=>{
+    document.getElementById("spCidade")?.remove();
+    const f=document.createElement("div");f.id="spCidade";
+    f.innerHTML=`<style>
+#spCidade{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+#spCidade *{box-sizing:border-box;font-family:Roboto,system-ui,sans-serif}
+#spCidade .cx{width:100%;max-width:520px;max-height:100%;overflow-y:auto;background:#17181f;color:#fff;border-radius:16px 16px 0 0;padding:8px 20px calc(16px + env(safe-area-inset-bottom,0px));animation:spC .28s cubic-bezier(.2,.8,.2,1)}
+#spCidade .al{width:36px;height:4px;border-radius:2px;background:#4a4c58;margin:0 auto 16px}
+#spCidade h3{margin:0 0 4px;font-size:18px;font-weight:600}#spCidade p{margin:0 0 16px;font-size:14px;line-height:1.4;color:#9b9daa}
+#spCidade input{width:100%;height:48px;border:1px solid #353744;border-radius:10px;background:#22232c;color:#fff;font-size:16px;padding:0 14px;outline:0}
+#spCidade input:focus{border-color:#4c86f9}
+#spCidade button{width:100%;height:48px;border:0;border-radius:10px;font-size:15px;font-weight:600;background:none;cursor:pointer}
+#spCidade button:active{opacity:.6}#spCidade button:disabled{opacity:.4}
+#spCidade .gps{display:flex;align-items:center;gap:10px;color:#6d9dfa;justify-content:flex-start;margin:4px 0 12px}
+#spCidade .ok{background:#3b76f0;color:#fff}#spCidade .nao{color:#9b9daa;margin-top:4px}
+@keyframes spC{from{transform:translateY(100%)}}@media(prefers-reduced-motion:reduce){#spCidade .cx{animation:none}}
+</style>
+<div class="cx" role="dialog" aria-label="Escolher cidade"><div class="al"></div>
+<h3>Qual é a sua cidade?</h3><p>Mostramos vídeos com a hashtag da cidade, como #manaus.</p>
+<input placeholder="Digite o nome da cidade" aria-label="Cidade" maxlength="40" enterkeyhint="done">
+<button class="gps"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Usar minha localização</button>
+<button class="ok">Salvar</button><button class="nao">Cancelar</button></div>`;
+    const q=c=>f.querySelector(c),i=q("input"),salvar=q(".ok");
+    const fim=val=>{f.remove();ok({val,txt:i.value})};
+    i.value=atual;
+    const checar=()=>salvar.disabled=i.value.trim().length<2;checar();i.oninput=checar;
+    i.onkeydown=e=>{if(e.key==="Enter"&&!salvar.disabled)fim(1)};
+    salvar.onclick=()=>fim(1);q(".gps").onclick=()=>fim(2);q(".nao").onclick=()=>fim(0);
+    f.onclick=e=>{if(e.target===f)fim(0)};
+    document.body.append(f);
+  });
+}
+async function pedirCidade(){const q=await folhaCidade(pref.cidade||"");if(!q.val)return false;const c=q.val===2?await cidadeAtual():String(q.txt||"").trim().slice(0,40);if(c.length<2)return false;pref.cidade=c;salvarPref();return true}
 $("#aPv").onclick=()=>marcarAba("pv");
 $("#aSeg").onclick=()=>marcarAba("seg");
 $("#aNov").onclick=()=>marcarAba("nov");
@@ -8499,10 +8532,19 @@ html .mAt button .mti{border-radius:14px!important;background:rgba(128,128,128,.
   async function desenharFim(usuario){
     const s=new Image();await new Promise((ok,no)=>{s.onload=ok;s.onerror=no;s.src=LOGO_S});
     const c=document.createElement("canvas");c.width=720;c.height=1280;const g=c.getContext("2d");
-    g.fillStyle="#000";g.fillRect(0,0,720,1280);g.drawImage(s,250,390,220,220);
-    g.textAlign="center";g.fillStyle="#fff";g.font="bold 78px Arial, sans-serif";g.fillText("ScrollPop",360,715);
-    g.fillStyle="#b7a4f2";g.font="bold 36px Arial, sans-serif";g.fillText("@"+usuario,360,785);
-    g.fillStyle="#9a9aa5";g.font="30px Arial, sans-serif";g.fillText("Baixe o app e veja mais",360,860);
+    const W=720,H=1280,grad=(x0,y0,x1,y1,cores)=>{const d=g.createLinearGradient(x0,y0,x1,y1);cores.forEach((k,i)=>d.addColorStop(i/(cores.length-1),k));return d};
+    const pilula=(x,y,w,h)=>{const r=h/2;g.beginPath();g.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5);g.arc(x+w-r,y+r,r,-Math.PI/2,Math.PI/2);g.closePath()};
+    g.fillStyle=grad(0,0,0,H,["#0b0a1f","#1c1148","#0b0a1f"]);g.fillRect(0,0,W,H);
+    const luz=g.createRadialGradient(360,440,0,360,440,430);luz.addColorStop(0,"rgba(108,60,240,.45)");luz.addColorStop(1,"rgba(108,60,240,0)");g.fillStyle=luz;g.fillRect(0,0,W,H);
+    g.drawImage(s,240,300,240,240);
+    g.textAlign="center";g.textBaseline="alphabetic";
+    g.fillStyle="#fff";g.font="bold 84px Roboto, Arial, sans-serif";g.fillText("ScrollPop",360,650);
+    g.fillStyle=grad(190,0,530,0,["#00e5ff","#6c9bff","#c04dff"]);g.font="bold 36px Roboto, Arial, sans-serif";g.fillText("Deslizou, curtiu.",360,715);
+    pilula(120,810,480,92);g.fillStyle="#fff";g.fill();
+    g.strokeStyle="#5b16e8";g.lineWidth=5;g.lineCap="round";g.beginPath();g.arc(198,853,16,0,Math.PI*2);g.moveTo(210,865);g.lineTo(222,877);g.stroke();
+    g.fillStyle="#17123a";g.font="bold 38px Roboto, Arial, sans-serif";g.fillText("ScrollPop",380,869);
+    g.fillStyle="#a9a6c9";g.font="28px Roboto, Arial, sans-serif";g.fillText("Baixe o app e veja mais",360,1040);
+    
     return c.toDataURL("image/png");
   }
   /* painel "Vídeo salvo": enviar para amigos do ScrollPop ou para outros apps */
@@ -8510,35 +8552,58 @@ html .mAt button .mti{border-radius:14px!important;background:rgba(128,128,128,.
     document.getElementById("spSalvo")?.remove();
     const pode=!spBloq(v,"semCompart"),link=pode&&v.status!=="privado"&&/^https:/.test(v.src||"")?v.src:"";
     const novo=(t,css,tx)=>{const e=document.createElement(t);e.style.cssText=css;if(tx!=null)e.textContent=tx;return e};
-    const fundo=novo("div","position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end");fundo.id="spSalvo";
-    const cx=novo("div","width:100%;background:#14162a;color:#fff;border-radius:24px 24px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom,0px));font-family:system-ui,sans-serif;max-height:80vh;overflow-y:auto");
+    if(!document.getElementById("spSalvoCss"))document.head.append(Object.assign(novo("style",""),{id:"spSalvoCss",textContent:`
+#spSalvo{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;animation:spF .2s}
+#spSalvo .cx{box-sizing:border-box;width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:#17181f;color:#fff;border-radius:16px 16px 0 0;padding:0 0 calc(12px + env(safe-area-inset-bottom,0px));font-family:Roboto,system-ui,sans-serif;animation:spS .28s cubic-bezier(.2,.8,.2,1)}
+#spSalvo button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#spSalvo button:active{opacity:.6}
+#spSalvo .pega{padding:8px 0 6px;touch-action:none}#spSalvo .pega:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:#4a4c58;margin:auto}
+#spSalvo .topo{display:flex;align-items:center;gap:12px;padding:4px 16px 14px;border-bottom:1px solid #2a2c36}
+#spSalvo h3{margin:0 0 3px;font-size:16px;font-weight:600}#spSalvo p{margin:0;font-size:13px;color:#9b9daa}
+#spSalvo .x{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:#272933;color:#c9cad3;display:grid;place-items:center;padding:0}
+#spSalvo h4{margin:14px 16px 0;font-size:13px;font-weight:500;color:#9b9daa}
+#spSalvo .fila{display:flex;gap:4px;overflow-x:auto;padding:12px 8px 10px;scrollbar-width:none}#spSalvo .fila::-webkit-scrollbar{display:none}
+#spSalvo .item{flex:none;width:72px;background:none;border:0;color:#d6d7de;padding:0;font-size:11px}
+#spSalvo .bola{width:52px;height:52px;border-radius:50%;margin:0 auto 7px;display:grid;place-items:center;color:#fff;font-size:18px;font-weight:600;background-size:cover;background-position:center}
+#spSalvo .item span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 3px}
+#spSalvo small{padding:0 8px;color:#9b9daa}
+#spSalvo .acoes{border-top:1px solid #2a2c36}
+@keyframes spF{from{opacity:0}}@keyframes spS{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){#spSalvo,#spSalvo .cx{animation:none}}`}));
+    const svg=d=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+    const fundo=novo("div","");fundo.id="spSalvo";
+    const cx=novo("div","");cx.className="cx";cx.setAttribute("role","dialog");cx.setAttribute("aria-label","Vídeo salvo");
     const fechar=()=>fundo.remove();fundo.onclick=e=>{if(e.target===fundo)fechar()};
-    const topo=novo("div","display:flex;align-items:center;gap:12px;margin-bottom:14px");
-    const mini=novo("video","width:54px;height:80px;border-radius:12px;object-fit:cover;background:#000;flex:none");mini.muted=true;mini.playsInline=true;mini.preload="metadata";mini.src=(v.src||"")+"#t=0.5";
-    const tx=novo("div","flex:1;min-width:0");tx.append(novo("b","display:block;font-size:17px","Salvo na galeria ✅"),novo("small","color:#a9abc4;font-size:13px",pode?"Mostre esse vídeo para quem vai gostar":"O criador não permite compartilhar"));
-    const x=novo("button","background:none;border:0;color:#fff;font-size:26px;padding:4px 8px","×");x.setAttribute("aria-label","Fechar");x.onclick=fechar;
-    topo.append(mini,tx,x);cx.append(topo);
-    const fila=()=>novo("div","display:flex;gap:14px;overflow-x:auto;padding:4px 0 10px");
+    const pega=novo("div","");pega.className="pega";let y0=0,dy=0;
+    pega.ontouchstart=e=>{y0=e.touches[0].clientY;dy=0};
+    pega.ontouchmove=e=>{dy=Math.max(0,e.touches[0].clientY-y0);cx.style.transform="translateY("+dy+"px)"};
+    pega.ontouchend=()=>{dy>70?fechar():cx.style.transform=""};
+    const topo=novo("div","");topo.className="topo";
+    const mini=novo("video","width:44px;height:60px;border-radius:6px;object-fit:cover;background:#000;flex:none");mini.muted=true;mini.playsInline=true;mini.preload="metadata";mini.src=(v.src||"")+"#t=0.5";
+    const tx=novo("div","flex:1;min-width:0");tx.append(novo("h3","","Salvo na galeria"),novo("p","",pode?"Compartilhe com quem vai gostar":"O criador não permite compartilhar"));
+    const x=novo("button","");x.className="x";x.innerHTML=svg("M6 6l12 12M18 6L6 18");x.setAttribute("aria-label","Fechar");x.onclick=fechar;
+    topo.append(mini,tx,x);cx.append(pega,topo);
+    const fila=()=>{const f=novo("div","");f.className="fila";return f};
     const bolha=(nome,sigla,cor,foto)=>{
-      const b=novo("button","flex:none;width:66px;background:none;border:0;color:#fff;padding:0;font-size:12px");
-      const c=novo("div","width:56px;height:56px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;background:"+cor,foto?"":sigla);
-      if(foto){c.style.backgroundImage='url("'+foto+'")';c.style.backgroundSize="cover"}
-      const n=novo("span","display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",nome);b.append(c,n);b.rotulo=n;return b;
+      const b=novo("button","");b.className="item";
+      const c=novo("div","background-color:"+cor,foto?"":sigla);c.className="bola";
+      if(foto)c.style.backgroundImage='url("'+foto+'")';
+      const n=novo("span","",nome);b.append(c,n);b.rotulo=n;return b;
     };
     if(pode){
-      const amigos=fila();
-      if(link&&pref.uid){cx.append(novo("div","color:#a9abc4;font-size:13px;margin-bottom:8px","Enviar no ScrollPop"),amigos);encherAmigos(amigos,bolha,v,link)}
-      const apps=fila();apps.style.borderTop="1px solid rgba(255,255,255,.1)";apps.style.paddingTop="12px";
-      [["WhatsApp","W","#1faa59","com.whatsapp"],["WA Business","WB","#128c7e","com.whatsapp.w4b"],["Instagram","IG","linear-gradient(45deg,#f58529,#dd2a7b,#8134af)","com.instagram.android"],["Telegram","T","#2a9fd8","org.telegram.messenger"],["Facebook","f","#1769d2","com.facebook.katana"],["Mais","⋯","#34374f",""]].forEach(([nome,s,cor,pacote])=>{
-        const b=bolha(nome,s,cor);
-        b.onclick=async()=>{
-          try{await MV.enviar({path,pacote});if(typeof contarQuandoSair==="function")contarQuandoSair(v)}
-          catch(e){aviso(/sem_app/.test(String(e&&e.message||e))?nome+" não está instalado":"Não deu para compartilhar")}
-        };apps.append(b);
+      if(link&&pref.uid){const amigos=fila();cx.append(novo("h4","","Enviar no ScrollPop"),amigos);encherAmigos(amigos,bolha,v,link)}
+      const apps=fila(),acoes=fila();acoes.classList.add("acoes");
+      const enviar=async(nome,pacote)=>{
+        try{await MV.enviar({path,pacote});if(typeof contarQuandoSair==="function")contarQuandoSair(v)}
+        catch(e){aviso(/sem_app/.test(String(e&&e.message||e))?nome+" não está instalado":"Não deu para compartilhar")}
+      };
+      [["WhatsApp","W","#1faa59","com.whatsapp"],["WA Business","WB","#128c7e","com.whatsapp.w4b"],["Instagram","IG","#c13584","com.instagram.android"],["Telegram","T","#2a9fd8","org.telegram.messenger"],["Facebook","f","#1769d2","com.facebook.katana"]].forEach(([nome,s,cor,pacote])=>{
+        const b=bolha(nome,s,cor);b.onclick=()=>enviar(nome,pacote);apps.append(b);
       });
-      if(link){const b=bolha("Copiar link","🔗","linear-gradient(135deg,#6C9BE8,#B7A4F2)");
-        b.onclick=async()=>{try{await navigator.clipboard.writeText(link);aviso("Link copiado")}catch(e){aviso("Não deu para copiar")}};apps.append(b)}
-      cx.append(apps);
+      if(link){const b=bolha("Copiar link","","#272933");b.firstChild.innerHTML=svg("M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.700l1-1");
+        b.onclick=async()=>{try{await navigator.clipboard.writeText(link);aviso("Link copiado")}catch(e){aviso("Não deu para copiar")}};acoes.append(b)}
+      const m=bolha("Mais","","#272933");m.firstChild.innerHTML=svg("M5 12h.01M12 12h.01M19 12h.01");m.onclick=()=>enviar("Mais","");acoes.append(m);
+      cx.append(novo("h4","","Compartilhar em"),apps,acoes);
     }
     fundo.append(cx);document.body.append(fundo);
   }
