@@ -139,6 +139,31 @@ public class MarcaVideoPlugin extends Plugin {
         }
     }
 
+    // entrega os ícones oficiais dos apps instalados no celular
+    @PluginMethod
+    public void icones(PluginCall call) {
+        com.getcapacitor.JSArray pacotes = call.getArray("pacotes", new com.getcapacitor.JSArray());
+        android.content.pm.PackageManager pm = getContext().getPackageManager();
+        JSObject lista = new JSObject();
+        for (int i = 0; i < pacotes.length(); i++) {
+            String pacote = pacotes.optString(i);
+            try {
+                android.graphics.drawable.Drawable d = pm.getApplicationIcon(pacote);
+                Bitmap b = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
+                d.setBounds(0, 0, 144, 144);
+                d.draw(new android.graphics.Canvas(b));
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.PNG, 100, out);
+                lista.put(pacote, Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                // não instalado: o app mostra a letra
+            }
+        }
+        JSObject resposta = new JSObject();
+        resposta.put("icones", lista);
+        call.resolve(resposta);
+    }
+
     private static byte[] bytes(String dataUrl) {
         return Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
     }
@@ -260,6 +285,15 @@ if REG not in s:
         if not n:
             sys.exit("ERRO: nao consegui ligar a marca no MainActivity")
     open(main, "w", encoding="utf-8").write(s)
+
+# deixa o app enxergar os apps de compartilhar (Android 11 ou mais novo)
+A = "android/app/src/main/AndroidManifest.xml"
+x = open(A, encoding="utf-8").read()
+PACOTES = ["com.whatsapp", "com.whatsapp.w4b", "com.instagram.android", "org.telegram.messenger", "com.facebook.katana"]
+if 'android:name="com.whatsapp.w4b"' not in x:
+    q = "<queries>" + "".join('<package android:name="%s" />' % p for p in PACOTES) + "</queries>\n    "
+    x = x.replace("<application", q + "<application", 1)
+    open(A, "w", encoding="utf-8").write(x)
 
 G = "android/app/build.gradle"
 g = open(G, encoding="utf-8").read()
