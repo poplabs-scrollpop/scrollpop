@@ -876,7 +876,9 @@ function salvarVideo(v){
   if(v.blob)idb("readwrite",s=>s.put({id:v.id,autor:"eu",dono:v.dono||pref.uid||"",titulo:v.titulo,blob:v.blob,curt:v.curt,curtiu:v.curtiu,coms:v.coms,criado:v.criado,status:v.status,motivo:v.motivo,cat:v.cat,desafio:v.desafio,cena:v.cena,nuvem:v.nuvem,nuvemId:v.nuvemId}));
   else{pref.est[v.id]={curt:v.curt,curtiu:v.curtiu,coms:v.coms};salvarPref()}
 }
-function excluir(v){nuvemExcluir(v);
+async function excluir(v){
+  if(!await nuvemExcluir(v))return aviso("Não consegui excluir agora. Verifique a internet e tente de novo.");
+  v.excluido=true;
   idb("readwrite",s=>s.delete(v.id));
   if(v.src)URL.revokeObjectURL(v.src);
   videos=videos.filter(x=>x!==v);
@@ -2518,24 +2520,25 @@ async function nuvemPendentesAdm(){
 const R2_URL="https://vidios.vandersoncruzmonteiro4.workers.dev";
 async function r2Enviar(arq,onp){
   const P=window.Capacitor.Plugins,FSys=P.Filesystem,VE=P.VideoEditor;
-  const nome="env_"+Date.now()+".mp4",dir="CACHE",PASSO=3*1024*1024;
+  const nome="env_"+Date.now()+".mp4",dir="CACHE",PASSO=1024*1024;
   let saida=null,ouvir=null;
   const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(b)});
   try{
     aviso("Preparando vídeo…");
+    document.querySelectorAll("video").forEach(x=>x.pause());
     for(let i=0;i<arq.size;i+=PASSO){
       const data=await b64(arq.slice(i,i+PASSO));
       await FSys[i?"appendFile":"writeFile"]({path:nome,directory:dir,data});
     }
     const {uri}=await FSys.getUri({path:nome,directory:dir});
     ouvir=await VE.addListener("transcodeProgress",e=>onp&&onp(Math.round((e.progress||0)*50)));
-    const r=await VE.edit({path:uri,transcode:{width:720,height:1280,keepAspectRatio:true,fps:30}});
+    const r=await VE.edit({path:uri,transcode:{width:arq.size>100*1024*1024?540:720,height:arq.size>100*1024*1024?960:1280,keepAspectRatio:true,fps:30}});
     saida=r.file.path;
     const blob=await (await fetch(window.Capacitor.convertFileSrc(saida))).blob();
     if(!blob.size||blob.size>40*1024*1024)throw new Error("vídeo grande demais");
     const token=(await FB.getIdToken()).token;
     return await new Promise((ok,no)=>{
-      const x=new XMLHttpRequest();x.open("PUT",R2_URL+"/enviar");
+      const x=new XMLHttpRequest();x.open("PUT",R2_URL+"/enviar");x.timeout=10*60*1000;x.ontimeout=()=>no(new Error("tempo"));
       x.setRequestHeader("Authorization","Bearer "+token);x.setRequestHeader("Content-Type","video/mp4");
       x.upload.onprogress=e=>e.lengthComputable&&onp&&onp(50+Math.round(e.loaded/e.total*50));
       x.onload=()=>{if(x.status!==200)return no(new Error("envio "+x.status));const c=JSON.parse(x.responseText).chave;ok({public_id:c,r2:R2_URL+"/"+c,secure_url:R2_URL+"/"+c})};
@@ -2563,9 +2566,25 @@ function barraEnvio(p){
   if(!b){b=document.createElement("div");b.id="upBar";b.setAttribute("role","status");
     b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-area-inset-top, env(safe-area-inset-top,0px)) + 64px);z-index:60;background:rgba(20,22,40,.92);color:#fff;border-radius:16px;padding:10px 16px;font:600 14px system-ui,sans-serif;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.35)";
     b.innerHTML='<div id="upTxt"></div><div style="height:6px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden"><div id="upFil" style="height:100%;width:0;background:linear-gradient(90deg,#6C9BE8,#B7A4F2);transition:width .2s"></div></div>';document.body.append(b)}
-  document.getElementById("upTxt").textContent="Enviando vídeo… "+p+"%";document.getElementById("upFil").style.width=p+"%";
+  document.getElementById("upTxt").textContent="Enviando vídeo"+(envTotal>1?" "+envAtual+" de "+envTotal:"")+"… "+p+"%";document.getElementById("upFil").style.width=p+"%";
 }
-async function nuvemEnviar(v){
+/* ===== Fila de envio: um vídeo por vez ===== */
+const envPend=new Map();
+let envVez=Promise.resolve(),envTotal=0,envAtual=0;
+function nuvemEnviar(v){
+  if(!NUVEM_VIDEOS||!pref.uid||!v.blob||v.nuvem)return Promise.resolve();
+  const id=String(v.id),uid=pref.uid;
+  if(envPend.has(id))return envPend.get(id);
+  envTotal++;
+  if(envPend.size)aviso("Vídeo na fila ("+(envPend.size+1)+") ⏳");
+  const p=envVez.then(async()=>{
+    envAtual++;
+    if(pref.uid===uid&&videos.some(x=>String(x.id)===id))await nuvemEnviarUm(v);
+  }).catch(()=>{}).then(()=>{envPend.delete(id);if(!envPend.size){envTotal=envAtual=0;barraEnvio(null)}});
+  envPend.set(id,p);envVez=p;
+  return p;
+}
+async function nuvemEnviarUm(v){
   if(!NUVEM_VIDEOS||!pref.uid||!v.blob||v.nuvem)return;
   try{
     const fd=new FormData();
@@ -2578,16 +2597,25 @@ async function nuvemEnviar(v){
     if(v.cena){const pf=new FormData();pf.append("file",v.cena.prova);pf.append("upload_preset",CLD_PRESET);pf.append("tags","scrollpop,comprovante,"+pref.uid);
       const pj=await cldEnviar("https://api.cloudinary.com/v1_1/"+CLD_CLOUD+"/auto/upload",pf,()=>{});cena={obra:v.cena.obra,titular:v.cena.titular,prova:pj.secure_url}}
     await FS.setDocument({reference:"videos/"+v.id,data:{...(cena?{cena}:{}),autorUid:pref.uid,autorNome:eu.nome,autorUsuario:eu.user,autorFoto:pref.fotoUrl||"",titulo:v.titulo,cat:v.cat||"Vida cotidiana",status:v.status==="privado"?"privado":"aguardando",path,url,criado:v.criado,curtidas:0,desafio:v.desafio||""}});
+    if(v.excluido){v.nuvemId=String(v.id);await nuvemExcluir(v);barraEnvio(null);return}
     v.nuvem=true;v.nuvemId=String(v.id);liberarCopia(v,url);barraEnvio(null);if(v.status==="privado")aviso("Vídeo privado salvo ☁️");else{aviso("Vídeo enviado para aprovação ☁️");premiarEnvio(v)}
   }catch(e){barraEnvio(null);aviso("Não deu para enviar agora. O vídeo está salvo e será enviado quando a internet voltar.")}
 }
+/* apaga o arquivo no R2 (o Worker só deixa o dono ou o administrador) */
+async function r2Apagar(chave){
+  if(!R2_URL||!/^v\//.test(chave||""))return;
+  const token=(await FB.getIdToken()).token;
+  const r=await fetch(R2_URL+"/"+chave,{method:"DELETE",headers:{Authorization:"Bearer "+token}});
+  if(!r.ok)throw new Error("apagar "+r.status);
+}
 async function nuvemExcluir(v){
-  if(!NUVEM_ATIVA||!v.nuvemId)return;
+  if(!NUVEM_ATIVA||!v.nuvemId)return true;
   try{
-    /* Some do app na hora. O arquivo no Cloudinary é apagado pelo administrador
-       (painel do Cloudinary > Media Library), pois o app não guarda a chave secreta. */
+    const dados=await nuvemVideo(v.nuvemId);
+    await r2Apagar(dados.path);
     await FS.deleteDocument({reference:"videos/"+v.nuvemId});
-  }catch(e){}
+    return true;
+  }catch(e){return false}
 }
 function nuvemModerar(v){if(NUVEM_ATIVA&&v.nuvemId)FS.updateDocument({reference:"videos/"+v.nuvemId,data:{status:v.status,motivo:v.motivo||""}}).catch(()=>aviso("Sem permissão ou sem conexão."))}
 function nuvemDenunciar(v){if(NUVEM_ATIVA)FS.addDocument({reference:"denuncias",data:{videoId:v.nuvemId||String(v.id),uid:pref.uid||null,criado:Date.now()}}).catch(()=>{})}
@@ -2907,6 +2935,7 @@ async function apagarRastros(uid){
 async function nuvemExcluirConta(){
   const uid=pref.uid;
   const apagar=async(col,filtro)=>{try{const r=await FS.getCollection({reference:col,compositeFilter:{type:"and",queryConstraints:[filtro]},queryConstraints:[{type:"limit",limit:500}]});for(const d of (r.snapshots||[]))await FS.deleteDocument({reference:col+"/"+d.id})}catch(e){}};
+  try{const r=await FS.getCollection({reference:"videos",compositeFilter:{type:"and",queryConstraints:[igual("autorUid",uid)]},queryConstraints:[{type:"limit",limit:500}]});for(const d of (r.snapshots||[]))await r2Apagar((d.data||{}).path).catch(()=>{})}catch(e){}
   await apagar("videos",igual("autorUid",uid));
   await apagar("stories",igual("autorUid",uid));
   await apagarRastros(uid);
@@ -3380,7 +3409,9 @@ function montarAdm(){
   if(EH_ADMIN&&cartOn())montarAdmStories(l);
   if(pub.length){
     l.append(el("h3","","Publicados"));
-    pub.forEach(v=>{const d=el("div","adm lin");d.append(el("span","",v.titulo));const b=el("button","btn s","Retirar");b.onclick=()=>{v.status="recusado";v.motivo="Removido pela moderação.";nuvemModerar(v);salvarVideo(v);montarAdm();montarFeed()};d.append(b);l.append(d)});
+    pub.forEach(v=>{const d=el("div","adm lin");d.append(el("span","",v.titulo));const b=el("button","btn s","Retirar");b.onclick=()=>{v.status="recusado";v.motivo="Removido pela moderação.";nuvemModerar(v);salvarVideo(v);montarAdm();montarFeed()};d.append(b);
+      const x=el("button","btn s","Apagar");x.onclick=async()=>{const c=await dialogo({t:"Apagar de vez?",p:"O vídeo e o arquivo serão apagados. Não dá para desfazer.",botoes:[["Cancelar",0],["Apagar",1,"p"]]});if(!c.val)return;await excluir(v);montarAdm()};
+      d.append(x);l.append(d)});
   }
 }
 $("#admSair").onclick=()=>ir("perfil");
@@ -8464,6 +8495,28 @@ html .mAt button .mti{border-radius:14px!important;background:rgba(128,128,128,.
     g.font=f1;g.fillText("ScrollPop",34,18);g.font=f2;g.fillText(arroba,2,44);
     return c.toDataURL("image/png");
   }
+  /* tela final do vídeo baixado: logo, nome do app e @ do criador */
+  async function desenharFim(usuario){
+    const s=new Image();await new Promise((ok,no)=>{s.onload=ok;s.onerror=no;s.src=LOGO_S});
+    const c=document.createElement("canvas");c.width=720;c.height=1280;const g=c.getContext("2d");
+    g.fillStyle="#000";g.fillRect(0,0,720,1280);g.drawImage(s,250,390,220,220);
+    g.textAlign="center";g.fillStyle="#fff";g.font="bold 78px Arial, sans-serif";g.fillText("ScrollPop",360,715);
+    g.fillStyle="#b7a4f2";g.font="bold 36px Arial, sans-serif";g.fillText("@"+usuario,360,785);
+    g.fillStyle="#9a9aa5";g.font="30px Arial, sans-serif";g.fillText("Baixe o app e veja mais",360,860);
+    return c.toDataURL("image/png");
+  }
+  /* o próprio celular grava a marca e a tela final (serve para R2 e Cloudinary) */
+  async function baixarNoCelular(v,url,MV,M){
+    const nome=limparArroba(v.autor==="eu"?eu.user:(v.autorUser||nomeAutor(v)));
+    try{
+      aviso("Preparando o vídeo com a marca… não feche o app");
+      const r=await MV.montar({url,marca:await desenharMarca(nome),fim:await desenharFim(nome)});
+      const achar=async()=>(await M.getAlbums()).albums.find(x=>x.name==="ScrollPop");
+      let al=await achar();if(!al){await M.createAlbum({name:"ScrollPop"});al=await achar()}
+      await M.saveVideo({path:r.path,albumIdentifier:al.identifier});
+      aviso("Vídeo salvo na galeria ✅");
+    }catch(e){aviso("Não deu para baixar este vídeo. Tente de novo.")}
+  }
   async function idMarca(usuario){
     const chave="sp_marca3_"+usuario;
     let id="";try{id=localStorage.getItem(chave)||""}catch(e){}
@@ -8517,6 +8570,8 @@ html .mAt button .mti{border-radius:14px!important;background:rgba(128,128,128,.
     }
     if(spBloq(v,"semBaixar"))return dialogo({t:"Download não permitido",p:"O criador não permite baixar este vídeo.",botoes:[["Entendi",1,"p"]]});
     const original=v.src||"";
+    const P=window.Capacitor&&window.Capacitor.Plugins;
+    if(P&&P.MarcaVideo&&P.Media&&/^https:\/\//.test(original))return baixarNoCelular(v,original,P.MarcaVideo,P.Media);
     /* sem a marca o vídeo não é salvo */
     if(!/^https:\/\/res\.cloudinary\.com\/.+\/video\/upload\//.test(original))return aviso("Este vídeo ainda não pode ser baixado");
     let u="";
