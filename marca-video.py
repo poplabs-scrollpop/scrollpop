@@ -12,6 +12,10 @@ pacote = re.search(r"package\s+([\w.]+);", s).group(1)
 
 JAVA = r'''package PACOTE;
 
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import androidx.core.content.FileProvider;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
@@ -34,6 +38,9 @@ import androidx.media3.transformer.EditedMediaItemSequence;
 import androidx.media3.transformer.Effects;
 import androidx.media3.transformer.ExportException;
 import androidx.media3.transformer.ExportResult;
+import androidx.media3.transformer.ProgressHolder;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.media3.transformer.Transformer;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -52,6 +59,31 @@ import java.net.URL;
 @CapacitorPlugin(name = "MarcaVideo")
 public class MarcaVideoPlugin extends Plugin {
 
+    private volatile boolean cancelado;
+    private Transformer atual;
+    private PluginCall chamada;
+    private final Handler tela = new Handler(Looper.getMainLooper());
+
+    private void progresso(int p) {
+        JSObject o = new JSObject();
+        o.put("p", p);
+        notifyListeners("progresso", o);
+    }
+
+    @PluginMethod
+    public void cancelar(PluginCall call) {
+        cancelado = true;
+        tela.post(() -> {
+            if (atual != null) {
+                atual.cancel();
+                atual = null;
+                if (chamada != null) chamada.reject("cancelado");
+                chamada = null;
+            }
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void montar(final PluginCall call) {
         final String url = call.getString("url");
@@ -61,6 +93,7 @@ public class MarcaVideoPlugin extends Plugin {
             call.reject("faltam dados");
             return;
         }
+        cancelado = false;
         new Thread(() -> {
             try {
                 File dir = getContext().getCacheDir();
@@ -83,19 +116,49 @@ public class MarcaVideoPlugin extends Plugin {
         }).start();
     }
 
+    // manda o vídeo já baixado para outro app (WhatsApp, Instagram...)
+    @PluginMethod
+    public void enviar(PluginCall call) {
+        try {
+            File f = new File(Uri.parse(call.getString("path")).getPath());
+            Uri u = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("video/mp4");
+            i.putExtra(Intent.EXTRA_STREAM, u);
+            i.setClipData(ClipData.newRawUri("", u));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            String pacote = call.getString("pacote");
+            if (pacote != null && !pacote.isEmpty()) i.setPackage(pacote);
+            else i = Intent.createChooser(i, "Compartilhar com");
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("sem_app");
+        } catch (Exception e) {
+            call.reject("nao deu para enviar: " + e.getMessage());
+        }
+    }
+
     private static byte[] bytes(String dataUrl) {
         return Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
     }
 
-    private static void baixar(String url, File destino) throws Exception {
+    private void baixar(String url, File destino) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(20000);
         c.setReadTimeout(60000);
         if (c.getResponseCode() != 200) throw new Exception("resposta " + c.getResponseCode());
         try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(destino)) {
             byte[] b = new byte[65536];
-            int n;
-            while ((n = in.read(b)) > 0) out.write(b, 0, n);
+            int n, antes = -1;
+            long total = c.getContentLength(), feito = 0;
+            while ((n = in.read(b)) > 0) {
+                if (cancelado) throw new Exception("cancelado");
+                out.write(b, 0, n);
+                feito += n;
+                int p = total > 0 ? (int) (feito * 40 / total) : 0;
+                if (p != antes) progresso(antes = p);
+            }
         } finally {
             c.disconnect();
         }
@@ -103,6 +166,10 @@ public class MarcaVideoPlugin extends Plugin {
 
     private void exportar(PluginCall call, File original, File telaFim, File saida, Bitmap figura) {
         try {
+            if (cancelado) {
+                call.reject("cancelado");
+                return;
+            }
             Effect tamanho = Presentation.createForWidthAndHeight(720, 1280, Presentation.LAYOUT_SCALE_TO_FIT);
 
             // a marca troca de canto a cada 5 segundos
@@ -136,12 +203,13 @@ public class MarcaVideoPlugin extends Plugin {
 
             Composition tudo = new Composition.Builder(new EditedMediaItemSequence.Builder(video, encerramento).build()).build();
 
-            new Transformer.Builder(getContext())
+            final Transformer t = new Transformer.Builder(getContext())
                     .setVideoMimeType(MimeTypes.VIDEO_H264)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .addListener(new Transformer.Listener() {
                         @Override
                         public void onCompleted(Composition c, ExportResult r) {
+                            atual = null;
                             original.delete();
                             telaFim.delete();
                             JSObject o = new JSObject();
@@ -151,14 +219,27 @@ public class MarcaVideoPlugin extends Plugin {
 
                         @Override
                         public void onError(Composition c, ExportResult r, ExportException e) {
+                            atual = null;
                             original.delete();
                             telaFim.delete();
                             saida.delete();
                             call.reject("nao deu para montar: " + e.getMessage());
                         }
                     })
-                    .build()
-                    .start(tudo, saida.getAbsolutePath());
+                    .build();
+            atual = t;
+            chamada = call;
+            t.start(tudo, saida.getAbsolutePath());
+            final ProgressHolder andamento = new ProgressHolder();
+            tela.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (atual != t) return;
+                    if (t.getProgress(andamento) == Transformer.PROGRESS_STATE_AVAILABLE)
+                        progresso(40 + andamento.progress * 59 / 100);
+                    tela.postDelayed(this, 400);
+                }
+            }, 400);
         } catch (Exception e) {
             call.reject("nao deu para montar: " + e.getMessage());
         }

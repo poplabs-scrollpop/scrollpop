@@ -8505,17 +8505,80 @@ html .mAt button .mti{border-radius:14px!important;background:rgba(128,128,128,.
     g.fillStyle="#9a9aa5";g.font="30px Arial, sans-serif";g.fillText("Baixe o app e veja mais",360,860);
     return c.toDataURL("image/png");
   }
+  /* painel "Vídeo salvo": enviar para amigos do ScrollPop ou para outros apps */
+  function painelBaixado(v,path,MV){
+    document.getElementById("spSalvo")?.remove();
+    const pode=!spBloq(v,"semCompart"),link=pode&&v.status!=="privado"&&/^https:/.test(v.src||"")?v.src:"";
+    const novo=(t,css,tx)=>{const e=document.createElement(t);e.style.cssText=css;if(tx!=null)e.textContent=tx;return e};
+    const fundo=novo("div","position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end");fundo.id="spSalvo";
+    const cx=novo("div","width:100%;background:#14162a;color:#fff;border-radius:24px 24px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom,0px));font-family:system-ui,sans-serif;max-height:80vh;overflow-y:auto");
+    const fechar=()=>fundo.remove();fundo.onclick=e=>{if(e.target===fundo)fechar()};
+    const topo=novo("div","display:flex;align-items:center;gap:12px;margin-bottom:14px");
+    const mini=novo("video","width:54px;height:80px;border-radius:12px;object-fit:cover;background:#000;flex:none");mini.muted=true;mini.playsInline=true;mini.preload="metadata";mini.src=(v.src||"")+"#t=0.5";
+    const tx=novo("div","flex:1;min-width:0");tx.append(novo("b","display:block;font-size:17px","Salvo na galeria ✅"),novo("small","color:#a9abc4;font-size:13px",pode?"Mostre esse vídeo para quem vai gostar":"O criador não permite compartilhar"));
+    const x=novo("button","background:none;border:0;color:#fff;font-size:26px;padding:4px 8px","×");x.setAttribute("aria-label","Fechar");x.onclick=fechar;
+    topo.append(mini,tx,x);cx.append(topo);
+    const fila=()=>novo("div","display:flex;gap:14px;overflow-x:auto;padding:4px 0 10px");
+    const bolha=(nome,sigla,cor,foto)=>{
+      const b=novo("button","flex:none;width:66px;background:none;border:0;color:#fff;padding:0;font-size:12px");
+      const c=novo("div","width:56px;height:56px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;background:"+cor,foto?"":sigla);
+      if(foto){c.style.backgroundImage='url("'+foto+'")';c.style.backgroundSize="cover"}
+      const n=novo("span","display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",nome);b.append(c,n);b.rotulo=n;return b;
+    };
+    if(pode){
+      const amigos=fila();
+      if(link&&pref.uid){cx.append(novo("div","color:#a9abc4;font-size:13px;margin-bottom:8px","Enviar no ScrollPop"),amigos);encherAmigos(amigos,bolha,v,link)}
+      const apps=fila();apps.style.borderTop="1px solid rgba(255,255,255,.1)";apps.style.paddingTop="12px";
+      [["WhatsApp","W","#1faa59","com.whatsapp"],["WA Business","WB","#128c7e","com.whatsapp.w4b"],["Instagram","IG","linear-gradient(45deg,#f58529,#dd2a7b,#8134af)","com.instagram.android"],["Telegram","T","#2a9fd8","org.telegram.messenger"],["Facebook","f","#1769d2","com.facebook.katana"],["Mais","⋯","#34374f",""]].forEach(([nome,s,cor,pacote])=>{
+        const b=bolha(nome,s,cor);
+        b.onclick=async()=>{
+          try{await MV.enviar({path,pacote});if(typeof contarQuandoSair==="function")contarQuandoSair(v)}
+          catch(e){aviso(/sem_app/.test(String(e&&e.message||e))?nome+" não está instalado":"Não deu para compartilhar")}
+        };apps.append(b);
+      });
+      if(link){const b=bolha("Copiar link","🔗","linear-gradient(135deg,#6C9BE8,#B7A4F2)");
+        b.onclick=async()=>{try{await navigator.clipboard.writeText(link);aviso("Link copiado")}catch(e){aviso("Não deu para copiar")}};apps.append(b)}
+      cx.append(apps);
+    }
+    fundo.append(cx);document.body.append(fundo);
+  }
+  window.spPainelBaixado=painelBaixado;
+  async function encherAmigos(fila,bolha,v,link){
+    const dados=r=>(r.snapshots||[]).map(s=>s.data||{}),pessoas=new Map();
+    const onde=(campo,op,valor,col,n)=>FS.getCollection({reference:col,compositeFilter:{type:"and",queryConstraints:[{type:"where",fieldPath:campo,opStr:op,value:valor}]},queryConstraints:[{type:"limit",limit:n}]});
+    try{dados(await onde("participantes","array-contains",pref.uid,"conversas",30)).sort((a,b)=>b.ultimaEm-a.ultimaEm).forEach(c=>{const u=c.participantes.find(i=>i!==pref.uid);if(u)pessoas.set(u,{nome:(c.nomes||{})[u]||"Usuário",foto:(c.fotos||{})[u]||""})})}catch(e){}
+    try{for(const s of dados(await onde("seguidor","==",pref.uid,"seguidores",20))){const u=s.seguido;if(!u||u===pref.uid||pessoas.has(u)||pessoas.size>=15)continue;
+      try{const p=(await FS.getDocument({reference:"users/"+u})).snapshot.data||{};pessoas.set(u,{nome:p.nome||"Usuário",foto:p.fotoUrl||""})}catch(e){}}}catch(e){}
+    (pref.dmBloq||[]).forEach(u=>pessoas.delete(u));
+    [...pessoas].filter(([u])=>!(pref.bloqUid||{})[u]).slice(0,15).forEach(([u,p])=>{
+      const b=bolha(p.nome,(p.nome[0]||"?").toUpperCase(),"#4a4e78",p.foto);
+      b.onclick=async()=>{
+        b.disabled=true;b.rotulo.textContent="Enviando…";
+        const cid=[pref.uid,u].sort().join("_"),agora=Date.now(),nomes={},fotos={},texto="🎬 "+(v.titulo||"Vídeo")+"\n"+link;
+        nomes[pref.uid]=eu.nome;nomes[u]=p.nome;fotos[pref.uid]=pref.fotoUrl||"";
+        try{
+          await FS.setDocument({reference:"conversas/"+cid,merge:true,data:{participantes:cid.split("_"),nomes,fotos,ultima:texto.slice(0,80),ultimaDe:pref.uid,ultimaEm:agora}});
+          await FS.addDocument({reference:"conversas/"+cid+"/msgs",data:{de:pref.uid,texto,tipo:"txt",criado:agora,resp:"",respDe:""}});
+          if(typeof avisar==="function")avisar(cid);b.rotulo.textContent="Enviado ✓";
+        }catch(e){b.disabled=false;b.rotulo.textContent=p.nome;aviso("Não foi possível enviar")}
+      };fila.append(b);
+    });
+    if(!fila.children.length)fila.append(Object.assign(document.createElement("small"),{textContent:"Siga alguém para enviar por aqui."}));
+  }
   /* o próprio celular grava a marca e a tela final (serve para R2 e Cloudinary) */
   async function baixarNoCelular(v,url,MV,M){
     const nome=limparArroba(v.autor==="eu"?eu.user:(v.autorUser||nomeAutor(v)));
+    let ouvir=null,cancelou=false;
+    const c=cartaoDown(()=>{cancelou=true;c.fechar();MV.cancelar().catch(()=>{})});
     try{
-      aviso("Preparando o vídeo com a marca… não feche o app");
+      ouvir=await MV.addListener("progresso",e=>c.pinta(e.p));
       const r=await MV.montar({url,marca:await desenharMarca(nome),fim:await desenharFim(nome)});
       const achar=async()=>(await M.getAlbums()).albums.find(x=>x.name==="ScrollPop");
       let al=await achar();if(!al){await M.createAlbum({name:"ScrollPop"});al=await achar()}
       await M.saveVideo({path:r.path,albumIdentifier:al.identifier});
-      aviso("Vídeo salvo na galeria ✅");
-    }catch(e){aviso("Não deu para baixar este vídeo. Tente de novo.")}
+      c.pinta(100);c.fechar();painelBaixado(v,r.path,MV);
+    }catch(e){c.fechar();if(!cancelou)aviso("Não deu para baixar este vídeo. Tente de novo.")}
+    finally{if(ouvir)ouvir.remove()}
   }
   async function idMarca(usuario){
     const chave="sp_marca3_"+usuario;
@@ -8557,10 +8620,25 @@ html .mAt button .mti{border-radius:14px!important;background:rgba(128,128,128,.
     }
     throw 0;
   }
+  /* cartão de download: anel com porcentagem, sem cobrir o topo */
+  let cartao=null;
+  function cartaoDown(cancelar){
+    const c=document.createElement("div");c.setAttribute("role","status");
+    c.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483000;width:190px;padding:20px 16px 12px;border-radius:22px;background:rgba(18,20,38,.94);color:#fff;text-align:center;font-family:system-ui,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.45)";
+    c.innerHTML='<div class="an" style="width:76px;height:76px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center"><div class="pc" style="width:62px;height:62px;border-radius:50%;background:#121426;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px"></div></div><b style="display:block;font-size:15px">Baixando vídeo</b><div style="display:flex;justify-content:center;gap:6px;margin-top:10px"></div>';
+    const an=c.querySelector(".an"),pc=c.querySelector(".pc");
+    const pinta=p=>{an.style.background="conic-gradient(#8aa6ee "+p*3.6+"deg,rgba(255,255,255,.16) 0)";pc.textContent=p+"%"};
+    const bt=(t,f)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.style.cssText="background:none;border:0;color:#a9abc4;font-size:13px;padding:8px 10px";b.onclick=f;c.lastChild.append(b)};
+    bt("Ocultar",()=>c.style.display="none");if(cancelar)bt("Cancelar",cancelar);
+    let giro=0;
+    if(!cancelar){pc.textContent="⬇";let a=0;giro=setInterval(()=>{a=(a+20)%360;an.style.background="conic-gradient(from "+a+"deg,#8aa6ee 90deg,rgba(255,255,255,.16) 0)"},50)}else pinta(0);
+    document.body.append(c);
+    return cartao={pinta,mostrar:()=>c.style.display="",fechar:()=>{clearInterval(giro);c.remove();cartao=null}};
+  }
   let ocupado=false;
   async function baixar(v){
-    if(ocupado)return aviso("Espere o download anterior terminar");
-    ocupado=true;try{await baixarMarcado(v)}finally{ocupado=false}
+    if(ocupado){if(cartao)cartao.mostrar();return}
+    ocupado=true;try{await baixarMarcado(v)}finally{ocupado=false;if(cartao)cartao.fechar()}
   }
   async function baixarMarcado(v){
     if(v.autor!=="eu"&&v.nuvemId){
@@ -8576,18 +8654,17 @@ html .mAt button .mti{border-radius:14px!important;background:rgba(128,128,128,.
     if(!/^https:\/\/res\.cloudinary\.com\/.+\/video\/upload\//.test(original))return aviso("Este vídeo ainda não pode ser baixado");
     let u="";
     try{
-      aviso("Preparando o vídeo com a marca…");
+      cartaoDown();
       u=urlComMarca(original,await idMarca(limparArroba(v.autor==="eu"?eu.user:(v.autorUser||nomeAutor(v)))),await duracaoDe(original));
       await esperarPronto(u);
     }catch(e){return aviso("Não deu para preparar o vídeo. Tente de novo em instantes.")}
     const M=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Media;
     if(M){ /* salva direto na galeria, sem sair do app */
       try{
-        aviso("Baixando vídeo…");
         const achar=async()=>(await M.getAlbums()).albums.find(x=>x.name==="ScrollPop");
         let al=await achar();if(!al){await M.createAlbum({name:"ScrollPop"});al=await achar()}
         await M.saveVideo({path:u,albumIdentifier:al.identifier});
-        return aviso("Vídeo salvo na galeria ✅");
+        if(cartao)cartao.fechar();return aviso("Vídeo salvo na galeria ✅");
       }catch(e){return aviso("Não deu para salvar. Confira a permissão e a internet.")}
     }
     aviso("Abrindo o download…");abrirLink(u.replace("/upload/","/upload/fl_attachment/"));
